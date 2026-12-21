@@ -11,11 +11,38 @@ const events = [
   [562, "Abrupt rate change", "4 short intervals · strap timing agrees"],
   [942, "Signal gap", "2.1 s between samples"],
 ];
+function demoRates(i) {
+  const last = now - i * minute - 1000,
+    first = last - 58000;
+  const rate = (t) =>
+    Math.round(
+      69 +
+        6 * Math.sin(t / 55) +
+        4 * Math.sin(t / 6) +
+        48 * Math.exp(-(((t - 270) / 25) ** 2)) +
+        24 * Math.exp(-(((t - 560) / 18) ** 2)),
+    );
+  const open = rate(i + 1),
+    close = rate(i);
+  return [
+    {
+      k: Math.floor(first / 300000) * 300000,
+      first,
+      last,
+      open,
+      close,
+      low: Math.min(open, close) - 1 - (i % 3),
+      high: Math.max(open, close) + 2 + (i % 4),
+      peak: first + 30000,
+    },
+  ];
+}
 const rows = Array.from({ length: 1440 }, (_, i) => ({
   id: String(i),
   start: now - (i + 1) * minute,
   end: now - i * minute,
   hr: 60,
+  rates: demoRates(i),
   rr: 80,
   ecg: 7800,
   acc: 1500,
@@ -107,7 +134,8 @@ try {
         contentType: "application/javascript",
         body: "window.h10Auth={token:()=>'',observe:f=>f(true)}",
       });
-    if (!["/", "/ecg.js", "/ecg.css"].includes(p)) return route.abort();
+    if (!["/", "/candles.js", "/ecg.js", "/ecg.css"].includes(p))
+      return route.abort();
     return route.fulfill({
       path: "public/" + (p === "/" ? "index.html" : p.slice(1)),
     });
@@ -134,6 +162,12 @@ try {
     .waitFor();
   assert.ok(await page.locator("#motion").evaluate((el) => el.open));
   await page.screenshot({ path: "../docs/motion.png", fullPage: true });
+  await page.locator("#rates").press("ArrowLeft");
+  await page.locator("#rates").press("Enter");
+  await page
+    .getByRole("heading", { name: "Heart rate", exact: true })
+    .waitFor();
+  await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(
     await page.evaluate(

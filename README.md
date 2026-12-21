@@ -25,6 +25,8 @@ You need Android 13+, a Polar H10, JDK 17, Android SDK 35 with ADB, Firebase and
 - **Lock the phone and check the dashboard.** Sign in with your configured Google account. Check **Synced** after two minutes. **Reviewed through** advances after the next review. Keep the phone within Bluetooth range. Tap **Pause** to stop.
 - **Select a marker** to inspect 5, 10 or 30 seconds of ECG. Open **Movement** to compare a spike with motion. Choose **Back to latest** to resume following new data. The dashboard refreshes every minute.
 
+The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
+
 ![Synthetic 24-hour timeline and selected ECG strip](docs/overview.png)
 
 [See a synthetic motion example](docs/motion.png) · [How flags work](SETUP.md#how-review-works) · [Privacy and retention](SECURITY.md) · [MIT license](LICENSE)

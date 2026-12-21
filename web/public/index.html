@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css" />
+    <link rel="stylesheet" href="/ecg.css?v=2" />
   </head>
   <body>
     <header>
@@ -38,12 +38,21 @@
           ><span class="amber">Beat timing</span
           ><span class="blue">Signal</span>
         </div>
+        <div class="row rateHead">
+          <b>Heart rate</b><small id="rateValue"></small>
+        </div>
+        <canvas
+          id="rates"
+          tabindex="0"
+          aria-label="Heart rate in beats per minute"
+        ></canvas>
         <canvas
           id="timeline"
           aria-label="Last 24 hours. Select a recording to zoom in."
         ></canvas>
         <div id="hint" role="status">
-          Choose a mark or a recorded time to zoom in.
+          Select a candle for the ECG at its high, or a marker for a flagged
+          beat.
         </div>
       </div>
       <div id="layout">
@@ -90,11 +99,13 @@
           sections or gaps within an upload. Gray areas have no reviewed data.
         </p>
         <p>
-          Every five minutes the server reviews new uploads, one segment at a
-          time. The page refreshes every minute. Motion, missed beats and
-          boundaries can hide events or produce false flags. The model was
-          trained on a different lead and has not been validated for the H10.
-          This is a review aid, not a diagnosis or an alert system.
+          Each candle shows the first and last heart rate, with a line from low
+          to high. Teal rises, indigo falls. Every five minutes the server
+          reviews new uploads, one segment at a time. The page refreshes every
+          minute. Motion, missed beats and boundaries can hide events or produce
+          false flags. The model was trained on a different lead and has not
+          been validated for the H10. This is a review aid, not a diagnosis or
+          an alert system.
           <a
             href="https://github.com/TenzinDhonyoe/ecg-arrhythmia-mitbih-pvc-pac-classifier"
             target="_blank"
@@ -104,7 +115,8 @@
         </p>
       </details>
     </main>
+    <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=110"></script>
+    <script src="/ecg.js?v=120"></script>
   </body>
 </html>

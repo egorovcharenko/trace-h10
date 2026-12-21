@@ -53,6 +53,13 @@ function surface(id) {
   return { ctx, w, h };
 }
 function timeline() {
+  renderRate(
+    rows,
+    now,
+    selected,
+    run((e) => choose(e, true)),
+  );
+
   const { ctx: c, w, h } = surface("timeline"),
     x = (n) => w * (1 + (n - now) / day);
   c.fillStyle = "#e6ecec";

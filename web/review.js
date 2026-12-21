@@ -1,3 +1,4 @@
+import { rates } from "./rates.js";
 import { list, put, head } from "@vercel/blob";
 import { cachePath, dayMs, endOf, readSegment, saved } from "./day.js";
 
@@ -44,7 +45,9 @@ export async function review({
   if (!ids.length) return report;
   const { rows, etag } = await load(now);
   const map = new Map(rows.map((row) => [row.id, row]));
-  const todo = ids.filter((id) => !map.has(id));
+  const todo = ids
+    .filter((id) => !map.has(id))
+    .concat(ids.filter((id) => map.has(id) && !map.get(id).rates));
   if (!todo.length) return report;
   // Leave time for the final write. A failed segment is retried next tick.
   const deadline = Date.now() + 42000;
@@ -58,7 +61,8 @@ export async function review({
         try {
           const segment = await read(id);
           if (!segment) throw Error("Missing segment");
-          map.set(id, await score(segment, id));
+          const row = map.get(id) ?? (await score(segment, id));
+          map.set(id, { ...row, rates: rates(segment) });
           report.processed++;
         } catch {
           report.failed++;
@@ -67,7 +71,7 @@ export async function review({
     );
   }
   const next = ids.map((id) => map.get(id)).filter(Boolean);
-  report.remaining = ids.length - next.length;
+  report.remaining = todo.length - report.processed;
   if (!report.processed) return report;
   // Compressed GET responses can carry a weak ETag. Require the matching
   // strong origin version before a conditional write, never overwrite a newer run.
