@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css?v=4" />
+    <link rel="stylesheet" href="/ecg.css?v=5" />
   </head>
   <body>
     <header>
@@ -37,11 +37,13 @@
       </div>
       <small id="coverage"></small>
       <section id="monthView" hidden>
+        <div id="monthSummary" class="panel" hidden></div>
         <div class="panel">
           <div class="row">
             <h2>Daily trends</h2>
             <select id="monthMetric" aria-label="Daily measure">
               <option value="hr">Heart rate · bpm</option>
+              <option value="count">Early flags · count</option>
               <option value="rate">Early flags · %</option>
               <option value="hrv">Quiet HRV · ms</option>
               <option value="coverage">Usable time · h</option>
@@ -54,7 +56,7 @@
           <div id="monthAxis"></div>
           <p id="monthNote"></p>
         </div>
-        <div class="panel" id="monthDay"></div>
+        <div class="panel" id="monthDay" tabindex="-1"></div>
       </section>
       <div id="dayView">
         <div class="panel">
@@ -118,6 +120,28 @@
           </details>
         </section>
       </div>
+      <section class="panel" id="dayTable" hidden>
+        <h2>Recorded days</h2>
+        <p>
+          Select a date to review its strips. HRV is quiet RMSSD. The monthly
+          median gives each qualifying day equal weight.
+        </p>
+        <table aria-label="Daily recording summary">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Early flags</th>
+              <th class="extraDay">Flag rate</th>
+              <th>HRV</th>
+              <th>Quiet bpm</th>
+              <th class="extraDay">Pairs / sequences</th>
+              <th class="extraDay">Beats</th>
+              <th>Usable</th>
+            </tr>
+          </thead>
+          <tbody id="dayRows"></tbody>
+        </table>
+      </section>
       <details id="about">
         <summary>What gets flagged?</summary>
         <p id="health"></p>
@@ -146,7 +170,7 @@
         </p>
       </details>
     </main>
-    <script src="/month.js?v=1"></script>
+    <script src="/month.js?v=2"></script>
     <script src="/insights.js?v=1"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>

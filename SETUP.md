@@ -86,6 +86,8 @@ Expand **Daily report** under the chart. The rolling window includes uploads end
 
 Choose **30d** for today and the preceding 29 calendar dates in the browser’s time zone. Choose **24h** to return to the rolling timeline. The active view refreshes every minute. The monthly view reads private hourly summaries. It fetches a raw upload only when you open a strip.
 
+The summary adds early flags, pairs and sequences across recorded dates. The flag rate divides total early flags by all detected beats. Monthly quiet HRV is the median of qualifying daily RMSSD values, giving each day equal weight and skipping missing values. Compare usable time before comparing counts. Choose **Early flags · count** for daily totals, or select a date in **Recorded days** to review strips.
+
 Each day combines hours according to the start of their UTC hour in local time. This approximates midnight in time zones with fractional offsets. Candles use the first, last, lowest and highest strap readings. Quiet HR and HRV use medians of hourly medians with at least five qualifying segments per day. A dash means the measure is unavailable. Partial days can have very different recording coverage.
 
 Orange dots mark timing flags. Daily totals include all reviewed timing flags. The view links up to eight examples per hour, prioritizing pairs and sequences. Each link opens one upload, so the strip can end at a segment boundary. Older summaries may lack candles or links until recordings are reprocessed.

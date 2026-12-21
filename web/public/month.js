@@ -20,6 +20,7 @@ function calendarDays({ now, hours }) {
     for (const k of ["beats", "usable", "early", "runs", "pairs"])
       d[k] = total(k);
     d.links = d.parts.flatMap((p) => p.links || []).sort((a, b) => b[0] - a[0]);
+    d.count = d.beats ? d.early : null;
     d.flags = d.early + d.runs + d.pairs;
     d.rate = d.beats ? (100 * d.early) / d.beats : null;
     d.coverage = d.parts.length ? d.usable / 3600 : null;
@@ -36,6 +37,28 @@ function calendarDays({ now, hours }) {
   }
   return days;
 }
+function monthTotals(days) {
+  const recorded = days.filter((d) => d.parts.length);
+  const sum = (key) => recorded.reduce((s, d) => s + d[key], 0);
+  const values = recorded
+    .map((d) => d.hrv)
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  const n = values.length,
+    beats = sum("beats"),
+    early = sum("early");
+  return {
+    recorded,
+    beats,
+    early,
+    pairs: sum("pairs"),
+    runs: sum("runs"),
+    rate: beats ? (100 * early) / beats : null,
+    hrv: n ? (values[(n - 1) >> 1] + values[n >> 1]) / 2 : null,
+    hrvDays: n,
+  };
+}
+
 function setupMonth() {
   const chart = $("monthChart"),
     panel = $("monthView"),
@@ -55,16 +78,18 @@ function setupMonth() {
   const value = (d, k) =>
     d[k] == null
       ? "—"
-      : k === "hr"
-        ? d.hr[2] + "–" + d.hr[3] + " bpm"
-        : k === "rate"
-          ? d.rate.toFixed(3) + "%"
-          : k === "coverage"
-            ? Math.floor(d.usable / 3600) +
-              "h " +
-              Math.floor((d.usable % 3600) / 60) +
-              "m"
-            : d[k] + (k === "hrv" ? " ms" : " bpm");
+      : k === "count"
+        ? String(d.count) + " early flags"
+        : k === "hr"
+          ? d.hr[2] + "–" + d.hr[3] + " bpm"
+          : k === "rate"
+            ? d.rate.toFixed(3) + "%"
+            : k === "coverage"
+              ? Math.floor(d.usable / 3600) +
+                "h " +
+                Math.floor((d.usable % 3600) / 60) +
+                "m"
+              : d[k] + (k === "hrv" ? " ms" : " bpm");
   function clearStrip() {
     seq++;
     selected = null;
@@ -72,12 +97,75 @@ function setupMonth() {
     motion = [];
     $("detail").hidden = true;
   }
+  function breakdown(active) {
+    const summary = $("monthSummary"),
+      body = $("dayRows"),
+      table = $("dayTable");
+    const t = monthTotals(days);
+    summary.replaceChildren();
+    body.replaceChildren();
+    table.hidden = panel.hidden || !t.recorded.length;
+    summary.hidden = table.hidden;
+    if (table.hidden) return;
+    for (const [label, main, note] of [
+      [
+        "Early-beat flags",
+        t.beats ? t.early.toLocaleString() : "—",
+        t.beats ? t.beats.toLocaleString() + " beats" : "No detected beats",
+      ],
+      ["Early-flag rate", value(t, "rate"), "Across all beats"],
+      [
+        "Median quiet HRV",
+        value(t, "hrv"),
+        t.hrvDays + " qualifying " + (t.hrvDays === 1 ? "day" : "days"),
+      ],
+      ["Pairs / sequences", t.pairs + " / " + t.runs, "Timing flags"],
+    ]) {
+      const cell = make(summary, "div");
+      make(cell, "small", label);
+      make(cell, "strong", main);
+      make(cell, "small", note);
+    }
+    for (const d of t.recorded.reverse()) {
+      const row = make(body, "tr");
+      if (d === active) row.className = "currentDate";
+      const th = make(row, "th");
+      th.scope = "row";
+      const button = make(th, "button", date(d));
+      button.setAttribute("aria-pressed", String(d === active));
+      button.onclick = () => {
+        picked = d.key;
+        clearStrip();
+        render();
+        $("monthDay").focus({ preventScroll: true });
+        $("monthDay").scrollIntoView({ block: "center", behavior: "smooth" });
+      };
+      for (const [val, cls] of [
+        [d.beats ? String(d.early) : "—", d.early ? "flagCount" : ""],
+        [value(d, "rate"), "extraDay"],
+        [value(d, "hrv"), ""],
+        [d.quiet == null ? "—" : String(d.quiet), ""],
+        [d.pairs + " / " + d.runs, "extraDay"],
+        [d.beats.toLocaleString(), "extraDay"],
+        [
+          Math.floor(d.usable / 3600) +
+            "h " +
+            Math.floor((d.usable % 3600) / 60) +
+            "m",
+          "",
+        ],
+      ])
+        make(row, "td", val, cls);
+    }
+  }
+
   function render() {
     if (!days.length) return;
     const active =
       days.find((d) => d.key === picked) ||
       days.findLast((d) => d.parts.length) ||
       days.at(-1);
+    breakdown(active);
     const k = metric.value,
       all = days.flatMap((d) => d[k] ?? []),
       lo =
@@ -85,11 +173,13 @@ function setupMonth() {
           ? Math.max(0, Math.floor((Math.min(...all) - 3) / 10) * 10)
           : 0;
     const hi =
-      k === "coverage"
-        ? Math.max(24, ...all)
-        : k === "rate"
-          ? Math.max(0.01, Math.ceil(Math.max(...all) * 100) / 100)
-          : Math.ceil((Math.max(...all) + 3) / 10) * 10;
+      k === "count"
+        ? Math.max(2, Math.ceil(Math.max(...all) / 2) * 2)
+        : k === "coverage"
+          ? Math.max(24, ...all)
+          : k === "rate"
+            ? Math.max(0.01, Math.ceil(Math.max(...all) * 100) / 100)
+            : Math.ceil((Math.max(...all) + 3) / 10) * 10;
     const y = (v) => (100 * (v - lo)) / (hi - lo);
     chart.replaceChildren();
     const labels = $("monthScale");
@@ -143,13 +233,15 @@ function setupMonth() {
     }
     $("monthNote").textContent =
       (all.length ? "" : "No qualifying values. ") +
-      (k === "hr"
-        ? "Daily first and last readings with low and high. "
-        : k === "rate"
-          ? "Early flags as a percentage of detected beats. "
-          : k === "hrv"
-            ? "Median hourly RMSSD during quiet periods. "
-            : "Usable recording time in hours. ") +
+      (k === "count"
+        ? "Early-beat flags per recorded day. "
+        : k === "hr"
+          ? "Daily first and last readings with low and high. "
+          : k === "rate"
+            ? "Early flags as a percentage of detected beats. "
+            : k === "hrv"
+              ? "Median hourly RMSSD during quiet periods. "
+              : "Usable recording time in hours. ") +
       "Orange dots mark timing flags. Dashes indicate missing values.";
     const detail = $("monthDay");
     detail.replaceChildren();
@@ -211,6 +303,7 @@ function setupMonth() {
     version++;
     clearStrip();
     panel.hidden = !on;
+    $("dayTable").hidden = true;
     $("status").hidden = on;
     $("dayView").hidden = on;
     $("list").hidden = on;
@@ -251,6 +344,9 @@ function setupMonth() {
     clear() {
       version++;
       days = [];
+      $("dayRows").replaceChildren();
+      $("monthSummary").replaceChildren();
+      $("dayTable").hidden = true;
       picked = null;
       chart.replaceChildren();
       $("monthDay").replaceChildren();

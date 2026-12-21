@@ -492,3 +492,87 @@ a {
     font-size: 13px;
   }
 }
+
+#monthSummary:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+#monthSummary strong {
+  display: block;
+  font-size: clamp(19px, 2.6vw, 26px);
+  letter-spacing: -0.6px;
+  margin: 3px 0;
+  color: #08675f;
+}
+#monthSummary small {
+  display: block;
+}
+#dayTable {
+  margin-top: 16px;
+}
+#dayTable p {
+  color: #526e6c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#dayTable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+#dayTable th,
+#dayTable td {
+  padding: 9px 6px;
+  text-align: right;
+  border-bottom: 1px solid #e3eeec;
+}
+#dayTable th:first-child {
+  text-align: left;
+}
+#dayTable thead th {
+  color: #506b69;
+  font-size: 12px;
+  font-weight: 600;
+}
+#dayTable tbody th {
+  padding: 0;
+}
+#dayTable button {
+  color: #00685f;
+  font-weight: 650;
+  padding: 10px 6px;
+}
+#dayTable .currentDate {
+  background: #ecf7f5;
+}
+#dayTable .flagCount {
+  color: #a34607;
+  font-weight: 650;
+}
+@media (max-width: 780px) {
+  #monthSummary:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #dayTable .extraDay {
+    display: none;
+  }
+  #dayTable {
+    padding: 12px;
+  }
+  #dayTable table,
+  #dayTable thead th {
+    font-size: clamp(10px, 3.15vw, 13px);
+  }
+  #dayTable th,
+  #dayTable td,
+  #dayTable button {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  #monthSummary small {
+    font-size: 12px;
+  }
+}

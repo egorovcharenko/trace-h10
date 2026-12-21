@@ -151,7 +151,7 @@ try {
         usable: 1500 + i * 50,
         bpm: n,
         bpmN: 10,
-        rmssdN: 10,
+        rmssdN: i === 28 ? 0 : 10,
         rmssd: 38 + (i % 12),
         candle: [
           n,
@@ -214,7 +214,7 @@ try {
   await page.screenshot({ path: "../docs/overview.png", fullPage: true });
   await page.locator("#reportTitle").click();
   await page.locator("#shape svg").waitFor();
-  await page.getByRole("cell", {name:/Quiet HRV/}).waitFor();
+  await page.getByRole("cell", { name: /Quiet HRV/ }).waitFor();
   await page.screenshot({ path: "../docs/report.png", fullPage: true });
   await page.getByRole("button", { name: /Shape 1 · 1/ }).click();
   await page.getByText(/510 →/).waitFor();
@@ -239,7 +239,25 @@ try {
   assert.equal(await dates.count(), 30);
   await dates.nth(2).click();
   await page.getByText("No reviewed recordings on this date.").waitFor();
-  await dates.nth(25).click();
+  assert.equal(await page.locator("#dayRows tr").count(), 28);
+  assert.equal(
+    await page.locator("#monthSummary strong").first().innerText(),
+    "8",
+  );
+  assert.equal(
+    await page.locator("#monthSummary strong").nth(1).innerText(),
+    "0.014%",
+  );
+  assert.match(await page.locator("#dayRows tr").nth(1).innerText(), /—/);
+  await page.locator("#dayRows button").nth(4).click();
+  assert.equal(await dates.nth(25).getAttribute("aria-pressed"), "true");
+  await page.locator("#monthMetric").selectOption("count");
+  assert.match(
+    await page.locator("#monthNote").innerText(),
+    /per recorded day/,
+  );
+  await page.locator("#monthMetric").selectOption("hr");
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: "../docs/month.png", fullPage: true });
   await page.locator(".monthLinks button").first().click();
   await page
@@ -257,6 +275,7 @@ try {
     ),
   );
   await page.locator("#dayButton").click();
+  assert.ok(await page.locator("#dayTable").isHidden());
   await page.getByRole("heading", { name: "Latest strip" }).waitFor();
   await page.locator("#rates").press("ArrowLeft");
   await page.locator("#rates").press("Enter");
