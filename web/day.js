@@ -39,3 +39,12 @@ export async function day(now = Date.now(), load = saved, scan = list) {
     latestEnd: latest ? endOf(latest) : null,
   };
 }
+
+export async function month(now = Date.now(), load = saved) {
+  const { history } = await load(now);
+  const hours = Object.entries(history)
+    .filter(([h]) => +h >= now - 31 * dayMs && +h <= now)
+    .map(([h, v]) => [+h, v])
+    .sort((a, b) => a[0] - b[0]);
+  return { now, hours };
+}

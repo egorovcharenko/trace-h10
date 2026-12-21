@@ -82,6 +82,16 @@ Expand **Daily report** under the chart. The rolling window includes uploads end
 
 ![Synthetic report and waveform comparison](docs/report.png)
 
+### Monthly view
+
+Choose **30d** for today and the preceding 29 calendar dates in the browser’s time zone. Choose **24h** to return to the rolling timeline. The active view refreshes every minute. The monthly view reads private hourly summaries. It fetches a raw upload only when you open a strip.
+
+Each day combines hours according to the start of their UTC hour in local time. This approximates midnight in time zones with fractional offsets. Candles use the first, last, lowest and highest strap readings. Quiet HR and HRV use medians of hourly medians with at least five qualifying segments per day. A dash means the measure is unavailable. Partial days can have very different recording coverage.
+
+Orange dots mark timing flags. Daily totals include all reviewed timing flags. The view links up to eight examples per hour, prioritizing pairs and sequences. Each link opens one upload, so the strip can end at a segment boundary. Older summaries may lack candles or links until recordings are reprocessed.
+
+![Synthetic 30-day chart with a selected day and review link](docs/month.png)
+
 ## Data and costs
 
 The upload endpoint accepts the phone's bearer credential. Reads require a verified Google sign-in for the configured account. The backend can read the data. This is not end-to-end encryption. Raw uploads have no automatic expiration. Storage can grow indefinitely. The 24-hour view **does not delete older data**. Manage retention, access and usage charges yourself. See [security and privacy](SECURITY.md) before recording.

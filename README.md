@@ -1,6 +1,6 @@
 # H10 ECG
 
-Record a Polar H10 on Android and review the last 24 hours in a private dashboard. The phone uploads ECG (130 Hz), heart rate, beat intervals and motion about once a minute. The server checks for new data every five minutes, even with the dashboard closed. Each deployment supports one wearer and one Google account.
+Record a Polar H10 on Android and review the last 24 hours or 30 days in a private dashboard. The phone uploads ECG (130 Hz), heart rate, beat intervals and motion about once a minute. The server checks for new data every five minutes, even with the dashboard closed. Each deployment supports one wearer and one Google account.
 
 > **Experimental, for personal review only.** Flags can be wrong and recordings can have gaps. Never rely on this for diagnosis, treatment or emergency alerts.
 
@@ -28,6 +28,8 @@ You need Android 13+, a Polar H10, JDK 17, Android SDK 35 with ADB, Firebase and
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
 
 Open **[Daily report](docs/report.png)** for early flags per detected beat, short sequences, quiet heart rate and HRV. Select a shape to compare an example with its local waveform template. [Methods and limits](SETUP.md#daily-report)
+
+Choose **[30d](docs/month.png)** to see daily heart rate candles, early flags, quiet HRV or recording time. Select a day with an orange dot to open its timing strips. [Monthly coverage](SETUP.md#monthly-view)
 
 ![Synthetic 24-hour timeline and selected ECG strip](docs/overview.png)
 

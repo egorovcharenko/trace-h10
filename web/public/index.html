@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css?v=3" />
+    <link rel="stylesheet" href="/ecg.css?v=4" />
   </head>
   <body>
     <header>
@@ -28,37 +28,63 @@
     </section>
     <p id="message" role="alert"></p>
     <main id="dashboard" hidden>
-      <div class="row">
-        <h1>Last 24 hours</h1>
-        <small id="coverage"></small>
-      </div>
-      <div class="panel">
-        <div id="legend">
-          <span class="teal">Recorded</span
-          ><span class="amber">Beat timing</span
-          ><span class="blue">Signal</span>
-        </div>
-        <div class="row rateHead">
-          <b>Heart rate</b><small id="rateValue"></small>
-        </div>
-        <canvas
-          id="rates"
-          tabindex="0"
-          aria-label="Heart rate in beats per minute"
-        ></canvas>
-        <canvas
-          id="timeline"
-          aria-label="Last 24 hours. Select a recording to zoom in."
-        ></canvas>
-        <div id="hint" role="status">
-          Select a candle for the ECG at its high, or a marker for a flagged
-          beat.
+      <div class="row rangeRow">
+        <h1 id="rangeTitle">Last 24 hours</h1>
+        <div id="range" role="group" aria-label="Time range">
+          <button id="dayButton" aria-pressed="true">24h</button
+          ><button id="monthButton" aria-pressed="false">30d</button>
         </div>
       </div>
-      <details class="panel" id="daily" hidden>
-        <summary id="reportTitle">Daily report</summary>
-        <div id="reportBody"></div>
-      </details>
+      <small id="coverage"></small>
+      <section id="monthView" hidden>
+        <div class="panel">
+          <div class="row">
+            <h2>Daily trends</h2>
+            <select id="monthMetric" aria-label="Daily measure">
+              <option value="hr">Heart rate · bpm</option>
+              <option value="rate">Early flags · %</option>
+              <option value="hrv">Quiet HRV · ms</option>
+              <option value="coverage">Usable time · h</option>
+            </select>
+          </div>
+          <div class="monthPlot">
+            <div id="monthScale"></div>
+            <div id="monthChart"></div>
+          </div>
+          <div id="monthAxis"></div>
+          <p id="monthNote"></p>
+        </div>
+        <div class="panel" id="monthDay"></div>
+      </section>
+      <div id="dayView">
+        <div class="panel">
+          <div id="legend">
+            <span class="teal">Recorded</span
+            ><span class="amber">Beat timing</span
+            ><span class="blue">Signal</span>
+          </div>
+          <div class="row rateHead">
+            <b>Heart rate</b><small id="rateValue"></small>
+          </div>
+          <canvas
+            id="rates"
+            tabindex="0"
+            aria-label="Heart rate in beats per minute"
+          ></canvas>
+          <canvas
+            id="timeline"
+            aria-label="Last 24 hours. Select a recording to zoom in."
+          ></canvas>
+          <div id="hint" role="status">
+            Select a candle for the ECG at its high, or a marker for a flagged
+            beat.
+          </div>
+        </div>
+        <details class="panel" id="daily" hidden>
+          <summary id="reportTitle">Daily report</summary>
+          <div id="reportBody"></div>
+        </details>
+      </div>
       <div id="layout">
         <div id="list">
           <div class="row">
@@ -120,9 +146,10 @@
         </p>
       </details>
     </main>
+    <script src="/month.js?v=1"></script>
     <script src="/insights.js?v=1"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=130"></script>
+    <script src="/ecg.js?v=140"></script>
   </body>
 </html>

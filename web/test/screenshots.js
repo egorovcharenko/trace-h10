@@ -137,6 +137,35 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.setFixedTime(now + 24000);
   let latestEnd = now;
+  const hours = Array.from({ length: 30 }, (_, i) => {
+    const t = now - (29 - i) * 86400000 - 3600000,
+      n = Math.round(69 + 8 * Math.sin(i) + 3 * Math.cos(i * 4)),
+      early = i % 4 === 1 || i === 29 ? 1 : 0;
+    return [
+      t,
+      {
+        beats: 2000,
+        early,
+        runs: 0,
+        pairs: 0,
+        usable: 1500 + i * 50,
+        bpm: n,
+        bpmN: 10,
+        rmssdN: 10,
+        rmssd: 38 + (i % 12),
+        candle: [
+          n,
+          n + Math.round(Math.sin(i * 2) * 14),
+          n - 16,
+          n + 25 + (i % 5) * 7,
+        ],
+        links: early
+          ? [[t + 690000, String((29 - i) * 1440 + 48), "Early beat to review"]]
+          : [],
+      },
+    ];
+  }).filter((_, i) => i !== 2 && i !== 16);
+
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== "https://demo.invalid") return route.abort();
@@ -145,7 +174,9 @@ try {
       return route.fulfill({
         json: url.searchParams.has("id")
           ? synthetic(+url.searchParams.get("id"))
-          : { now, rows, latestEnd, report: demo },
+          : url.searchParams.get("view") === "month"
+            ? { now, hours }
+            : { now, rows, latestEnd, report: demo },
       });
     if (p === "/login.js")
       return route.fulfill({
@@ -153,7 +184,14 @@ try {
         body: "window.h10Auth={token:()=>'',observe:f=>f(true)}",
       });
     if (
-      !["/", "/candles.js", "/insights.js", "/ecg.js", "/ecg.css"].includes(p)
+      ![
+        "/",
+        "/candles.js",
+        "/month.js",
+        "/insights.js",
+        "/ecg.js",
+        "/ecg.css",
+      ].includes(p)
     )
       return route.abort();
     return route.fulfill({
@@ -176,7 +214,7 @@ try {
   await page.screenshot({ path: "../docs/overview.png", fullPage: true });
   await page.locator("#reportTitle").click();
   await page.locator("#shape svg").waitFor();
-  await page.getByText(/Quiet HRV/).waitFor();
+  await page.getByRole("cell", {name:/Quiet HRV/}).waitFor();
   await page.screenshot({ path: "../docs/report.png", fullPage: true });
   await page.getByRole("button", { name: /Shape 1 · 1/ }).click();
   await page.getByText(/510 →/).waitFor();
@@ -195,12 +233,36 @@ try {
     .getByRole("heading", { name: "Heart rate", exact: true })
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
+  await page.locator("#monthButton").click();
+  await page.getByText(/28 of 30 days/).waitFor();
+  const dates = page.locator(".monthDay");
+  assert.equal(await dates.count(), 30);
+  await dates.nth(2).click();
+  await page.getByText("No reviewed recordings on this date.").waitFor();
+  await dates.nth(25).click();
+  await page.screenshot({ path: "../docs/month.png", fullPage: true });
+  await page.locator(".monthLinks button").first().click();
+  await page
+    .locator("#reason")
+    .filter({ hasText: /Single upload/ })
+    .waitFor();
+  await page.getByRole("button", { name: "30s" }).click();
+  assert.equal(await page.locator("#resume").isVisible(), false);
+  for (const value of ["rate", "hrv", "coverage", "hr"])
+    await page.locator("#monthMetric").selectOption(value);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await page.locator("#dayButton").click();
+  await page.getByRole("heading", { name: "Latest strip" }).waitFor();
+  await page.locator("#rates").press("ArrowLeft");
+  await page.locator("#rates").press("Enter");
+  await page
+    .getByRole("heading", { name: "Heart rate", exact: true })
+    .waitFor();
   await page.locator("#reportTitle").click();
   assert.ok(
     await page.evaluate(

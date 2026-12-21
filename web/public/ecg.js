@@ -53,6 +53,7 @@ function surface(id) {
   return { ctx, w, h };
 }
 function timeline() {
+  if (!$("monthView").hidden) return;
   renderRate(
     rows,
     now,
@@ -154,7 +155,7 @@ const parse = (d, k) =>
     .map((s) => s.split(";"));
 async function choose(e, scroll = false) {
   renderShape(e);
-  $("resume").hidden = e.kind === "Latest strip";
+  $("resume").hidden = e.archive || e.kind === "Latest strip";
   const n = ++seq;
   selected = e;
   timeline();
@@ -166,9 +167,9 @@ async function choose(e, scroll = false) {
   motion = [];
   $("ecg").width = 1;
   $("acc").width = 1;
-  const around = rows.filter(
-    (r) => r.end >= e.at - 16000 && r.start <= e.at + 16000,
-  );
+  const around = e.archive
+    ? [e.row]
+    : rows.filter((r) => r.end >= e.at - 16000 && r.start <= e.at + 16000);
   const data = await Promise.all(
     around.reverse().map((r) => get("id=" + encodeURIComponent(r.id))),
   );
@@ -288,11 +289,15 @@ function status() {
         ? "Last upload " + Math.floor(age / 60) + " min ago"
         : "Synced " + Math.max(0, age) + "s ago";
 }
+const monthView = setupMonth();
 async function refresh() {
+  if (signed && monthView.active()) return monthView.update();
+
   if (!signed || busy) return;
   busy = true;
   try {
     const d = await get("view=day");
+    if (monthView.active()) return;
     if (!signed) return;
     now = d.now;
     rows = d.rows;
@@ -387,6 +392,7 @@ h10Auth.observe(
     $("dashboard").hidden = $("exit").hidden = !signed;
     if (signed) await refresh();
     else {
+      monthView.clear();
       document.getElementById("reportBody").replaceChildren();
       document.getElementById("shape").replaceChildren();
       seq++;

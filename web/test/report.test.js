@@ -94,3 +94,32 @@ test("history replaces hourly buckets, ignores gaps and never includes current d
   assert.equal(report([], {}, now).current.beats, 0);
   assert.deepEqual(historyFor(history, [], now + 34 * 24 * hour), {});
 });
+import { month } from "../day.js";
+import { hourSummary } from "../report.js";
+test("month excludes stale hours and keeps rate extrema and priority strips", async () => {
+  const now = Date.UTC(2026, 3, 4);
+  const hour = 3600000;
+  const row = {
+    id: "example",
+    beats: 80,
+    issues: Array.from({ length: 10 }, (_, i) => ({
+      kind: "Early beat to review",
+      at: i,
+    })),
+    features: { usable: 60, compared: 76, move: 8, quiet: true },
+    rates: [
+      { first: 2, open: 72, close: 74, low: 61, high: 85 },
+      { first: 1, open: 65, close: 72, low: 56, high: 75 },
+    ],
+  };
+  row.issues.push({ kind: "Short pair to review", at: 1 });
+  const h = hourSummary([row]);
+  assert.equal(h.early, 10);
+  assert.equal(h.links.length, 8);
+  assert.equal(h.links[0][2], "Short pair to review");
+  assert.deepEqual(h.candle, [65, 74, 56, 85]);
+  const data = await month(now, async () => ({
+    history: { [now - hour]: h, [now - 32 * 24 * hour]: h, [now + hour]: h },
+  }));
+  assert.deepEqual(data.hours, [[now - hour, h]]);
+});

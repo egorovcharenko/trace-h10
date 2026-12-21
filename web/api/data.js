@@ -1,5 +1,5 @@
 import { parseUpload } from "../validate.js";
-import { day, readSegment } from "../day.js";
+import { month, day, readSegment } from "../day.js";
 import { gzipSync } from "node:zlib";
 import { put } from "@vercel/blob";
 import { timingSafeEqual, createHash } from "node:crypto";
@@ -73,6 +73,7 @@ export default async function handler(req, res) {
       return send(200, { ok: true });
     }
     if (req.method !== "GET") return send(405, {});
+    if (req.query.view === "month") return send(200, await month());
     if (req.query.view === "day") return send(200, await day());
     const { id } = req.query;
     if (typeof id !== "string") return send(400, {});

@@ -320,3 +320,175 @@ a {
     font-size: 12px;
   }
 }
+
+#range {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #d4e2df;
+  border-radius: 11px;
+  background: white;
+}
+#range button {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 14px;
+}
+#range [aria-pressed="true"] {
+  background: #076e64;
+  color: white;
+}
+#rangeTitle {
+  margin: 0;
+}
+.rangeRow {
+  margin: 26px 0 10px;
+}
+#coverage {
+  display: block;
+  margin-bottom: 16px;
+}
+#layout.archived {
+  display: block;
+}
+#monthMetric {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #cbdedb;
+  padding: 7px;
+  border-radius: 7px;
+}
+.monthPlot {
+  position: relative;
+  margin: 36px 0 0 42px;
+}
+#monthChart {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  height: 180px;
+  background: repeating-linear-gradient(
+    to top,
+    #dae7e5 0 1px,
+    transparent 1px 50%
+  );
+  border-top: 1px solid #dae7e5;
+}
+#monthScale {
+  position: absolute;
+  left: -44px;
+  top: -8px;
+  bottom: -8px;
+  width: 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+#monthAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+#monthAxis,
+#monthScale {
+  font-size: 11px;
+  color: #55716f;
+}
+.monthDay {
+  position: relative;
+  padding: 0;
+  border-radius: 3px;
+  min-width: 0;
+}
+.monthDay[aria-pressed="true"] {
+  background: #def0ed;
+  outline: 1px solid #90c9c0;
+}
+.monthDay:focus-visible {
+  outline: 2px solid #00695c;
+}
+.monthDay span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 65%;
+  border-radius: 2px;
+  min-height: 2px;
+  background: #078477;
+}
+.monthDay .wick {
+  width: 1.5px;
+  background: #215452;
+}
+.monthDay .fall {
+  background: #53649b;
+}
+.monthDay .flagDot {
+  top: -14px;
+  background: #ce5a10;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+}
+.monthDay .noSample {
+  bottom: 3px;
+  background: #c2d3d2;
+  width: 45%;
+}
+#monthNote,
+#monthDay p {
+  color: #526e6c;
+  line-height: 1.5;
+  font-size: 13px;
+}
+#monthDay {
+  margin-top: 16px;
+}
+.monthStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.monthStats b {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+}
+.monthLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+.monthLinks button {
+  background: #fff2e7;
+  color: #8b410b;
+  font-size: 13px;
+  text-align: left;
+}
+@media (max-width: 550px) {
+  .monthStats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rangeRow {
+    gap: 6px;
+  }
+  #range button {
+    padding: 6px 10px;
+  }
+  #rangeTitle {
+    font-size: 23px;
+  }
+  .monthPlot {
+    margin-left: 34px;
+  }
+  #monthAxis {
+    font-size: 10px;
+  }
+  #monthMetric {
+    font-size: 13px;
+  }
+}
