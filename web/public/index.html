@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css?v=8" />
+    <link rel="stylesheet" href="/ecg.css?v=9" />
   </head>
   <body>
     <header>
@@ -28,31 +28,21 @@
     </section>
     <p id="message" role="alert"></p>
     <main id="dashboard" hidden>
-      <div class="row rangeRow">
-        <h1 id="rangeTitle">Last 24 hours</h1>
+      <h1 id="rangeTitle" class="sr">Last 24 hours</h1>
+      <div class="toolbar">
         <div id="range" role="group" aria-label="Time range">
           <button id="dayButton" aria-pressed="true">24h</button
           ><button id="monthButton" aria-pressed="false">30d</button>
         </div>
-      </div>
-      <small id="coverage"></small>
-      <div class="row" style="justify-content: flex-start; margin: 10px 0">
+        <small id="coverage"></small>
         <button
           id="fullButton"
-          style="border: 1px solid #95b6ae; color: #056b62"
-          aria-describedby="fullHint"
+          title="Create a separate OpenHolter report for all stored ECG"
         >
           Run full analysis
         </button>
-        <small id="fullHint"
-          >All stored ECG · Separate report · Live review stays on</small
-        >
       </div>
       <small id="fullStatus" role="status"></small>
-      <details id="fullResult" class="panel" hidden>
-        <summary id="fullTitle"></summary>
-        <div id="fullBody"></div>
-      </details>
       <section id="monthView" hidden>
         <div id="monthSummary" class="panel" hidden></div>
         <div class="panel">
@@ -76,10 +66,9 @@
           <p id="monthNote"></p>
         </div>
         <section id="clockSummary" class="panel">
-          <h2>Time of day · hourly patterns</h2>
           <div class="row">
-            <b>Local hour across 30 days</b
-            ><select id="clockMetric" aria-label="Hourly pattern">
+            <h2>Hourly patterns</h2>
+            <select id="clockMetric" aria-label="Hourly pattern">
               <option value="bpm">Quiet HR</option>
               <option value="rmssd">Quiet HRV</option>
               <option value="early">Early flags per 1k beats</option>
@@ -87,19 +76,18 @@
           </div>
           <small id="clockNote"></small>
           <div id="clockChart"></div>
-          <small
-            >Select an hour to see coverage. Quiet values use hourly medians.
-            Uneven recording times can skew comparisons.</small
-          >
         </section>
         <div class="panel" id="monthDay" tabindex="-1"></div>
       </section>
       <div id="dayView">
         <div class="panel">
-          <div id="legend">
-            <span class="teal">Recorded</span
-            ><span class="amber">Beat flags</span
-            ><span class="blue">Signal</span>
+          <div class="row overview">
+            <div id="priority" aria-live="polite"></div>
+            <div id="legend">
+              <span class="teal">Recorded</span
+              ><span class="amber">Beat flags</span
+              ><span class="blue">Signal</span>
+            </div>
           </div>
           <div class="row rateHead">
             <b>Heart rate</b><small id="rateValue"></small>
@@ -113,50 +101,32 @@
             id="timeline"
             aria-label="Last 24 hours. Select a recording to zoom in."
           ></canvas>
-          <div id="hint" role="status">
-            Select a candle for the ECG at its high, or a marker for a flagged
-            beat.
-          </div>
+          <div id="hint" role="status"></div>
         </div>
-        <section id="rest" class="panel">
-          <div class="row restTop">
-            <h2>Rest &amp; recovery</h2>
-            <select id="restRange" aria-label="Review period">
+        <section class="panel" id="sleepPanel">
+          <div class="row">
+            <h2>Sleep <span id="sleepTotal"></span></h2>
+            <small id="sleepReadout"></small
+            ><select
+              id="restRange"
+              aria-label="Review period"
+              title="Sleep and recovery time range"
+            >
               <option value="fit">Recorded span</option>
               <option value="day" selected>Last 24 hours</option>
-              <option value="night">
-                Latest night · 8 pm to 10 am
-              </option></select
-            ><button id="restPrint">Print review</button>
+              <option value="night">Latest night · 8 pm to 10 am</option>
+            </select>
           </div>
-          <p id="restSource"></p>
-          <div class="monthStats" id="restStats"></div>
-          <div id="restValue" aria-live="polite"></div>
           <canvas
-            id="restChart"
+            id="sleepGraph"
             tabindex="0"
-            aria-label="Review timeline. Use arrows to explore uploads and Enter to view ECG."
+            aria-label="Estimated sleep stages. Arrow keys select a time. Enter opens ECG."
           ></canvas>
-          <div id="restLegend"></div>
-          <p>
-            Choose a time to open the ECG. Darker RR bands show more intervals
-            at that length, from 250 ms at the bottom to 2,000 ms at the top.
-            Orange marks show OpenHolter flags. The signal mask tracks detected
-            disturbances. Striped gold marks sleep analysis pending. Blue-gray
-            means processed without a sleep label.
-          </p>
-          <div id="restNotes"></div>
-          <p>
-            Experimental estimates only. Quiet HRV and RR deviation use short
-            filtered windows. Position depends on strap orientation. Breathing
-            and sleep estimates cannot diagnose sleep disorders. Gaps and noise
-            can obscure events.
-          </p>
+          <div class="row sleepFooter">
+            <div id="sleepKey"></div>
+            <small id="restSource"></small>
+          </div>
         </section>
-        <details class="panel" id="daily" hidden>
-          <summary id="reportTitle">Daily report</summary>
-          <div id="reportBody"></div>
-        </details>
       </div>
       <div id="layout">
         <div id="list">
@@ -186,19 +156,57 @@
           />
           <button id="measure">Measure interval</button
           ><small id="measureNote" role="status"></small>
-          <div id="shape" hidden></div>
-          <section id="motion">
-            <h2>Movement · X, Y, Z</h2>
-            <canvas id="acc" aria-label="X, Y and Z acceleration in g"></canvas>
-          </section>
+          <div class="waveExtras">
+            <div id="shape" hidden></div>
+            <section id="motion">
+              <h2>Movement · X, Y, Z</h2>
+              <canvas
+                id="acc"
+                aria-label="X, Y and Z acceleration in g"
+              ></canvas>
+            </section>
+          </div>
         </section>
       </div>
-      <section class="panel" id="dayTable" hidden>
-        <h2>Recorded days</h2>
-        <p>
-          Select a date to review its strips. HRV is quiet RMSSD. The monthly
-          median gives each qualifying day equal weight.
-        </p>
+      <div id="recovery">
+        <section id="rest" class="panel">
+          <div class="row restTop">
+            <h2>Recovery</h2>
+            <button id="restPrint">Print review</button>
+          </div>
+          <div id="restValue" aria-live="polite"></div>
+          <canvas
+            id="restChart"
+            tabindex="0"
+            aria-label="Review timeline. Use arrows to explore uploads and Enter to view ECG."
+          ></canvas>
+          <div id="restLegend"></div>
+          <details id="moreRest">
+            <summary>Recovery details</summary>
+            <div class="monthStats" id="restStats"></div>
+            <p>
+              Choose a time to open the ECG. Darker RR bands show more intervals
+              at that length, from 250 ms at the bottom to 2,000 ms at the top.
+              Orange marks show OpenHolter flags. The signal mask tracks
+              detected disturbances. Striped gold marks sleep analysis pending.
+              Blue-gray means processed without a sleep label.
+            </p>
+            <div id="restNotes"></div>
+            <p>
+              Experimental estimates only. Quiet HRV and RR deviation use short
+              filtered windows. Position depends on strap orientation. Breathing
+              and sleep estimates cannot diagnose sleep disorders. Gaps and
+              noise can obscure events.
+            </p>
+          </details>
+        </section>
+        <details class="panel" id="daily" hidden>
+          <summary id="reportTitle">Daily report</summary>
+          <div id="reportBody"></div>
+        </details>
+      </div>
+      <details class="panel" id="dayTable" hidden>
+        <summary>Recorded days</summary>
         <table aria-label="Daily recording summary">
           <thead>
             <tr>
@@ -214,9 +222,19 @@
           </thead>
           <tbody id="dayRows"></tbody>
         </table>
-      </section>
+      </details>
+      <details id="fullResult" class="panel" hidden>
+        <summary id="fullTitle"></summary>
+        <div id="fullBody"></div>
+      </details>
       <details id="about">
-        <summary>What gets flagged?</summary>
+        <summary>Chart guide &amp; limitations</summary>
+        <p>
+          Choose a candle, sleep stage or marker to open the corresponding ECG.
+          SleepECG estimates awake, REM and non-REM. Non-REM includes light and
+          deep sleep. A dashed line indicates sleep without a reliable stage.
+          The sleep job runs daily, separately from full ECG analysis.
+        </p>
         <p id="health"></p>
         <p>
           OpenHolter checks continuous ECG every five minutes. The first and
@@ -236,12 +254,12 @@
         </p>
       </details>
     </main>
-    <script src="/rest.js?v=4"></script>
-    <script src="/month.js?v=5"></script>
+    <script src="/rest.js?v=5"></script>
+    <script src="/month.js?v=6"></script>
     <script src="/insights.js?v=2"></script>
     <script src="/candles.js?v=1"></script>
-    <script src="/full.js?v=1"></script>
+    <script src="/full.js?v=2"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=163"></script>
+    <script src="/ecg.js?v=164"></script>
   </body>
 </html>

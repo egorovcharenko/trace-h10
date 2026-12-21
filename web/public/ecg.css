@@ -889,3 +889,441 @@ a {
     display: none !important;
   }
 }
+
+/* Keep the timeline and the selected waveform together on short screens. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+body {
+  max-width: 1340px;
+  padding-inline: clamp(10px, 3vw, 44px);
+  font-variant-numeric: tabular-nums;
+}
+header {
+  height: 48px;
+}
+header b {
+  font-size: 19px;
+}
+button,
+#restRange,
+#restPrint,
+#monthMetric,
+#clockMetric {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+#coverage {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+#fullButton {
+  color: #09695d;
+  border: 1px solid #91bcb6;
+  font-weight: 600;
+}
+#fullStatus:not(:empty) {
+  display: block;
+  margin-bottom: 6px;
+}
+.panel,
+#rest,
+#daily,
+#clockSummary {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.row,
+#legend {
+  gap: 8px;
+}
+h2,
+#range button {
+  font-size: 15px;
+}
+#range button {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+#legend {
+  gap: 14px;
+  font-size: 12px;
+}
+#priority {
+  font-weight: 650;
+  font-size: 15px;
+}
+#dayView > .panel:first-child {
+  position: relative;
+}
+.rateHead {
+  border: 0;
+  margin-top: 4px;
+  padding-top: 0;
+  font-size: 12px;
+  color: #496264;
+  justify-content: flex-start;
+}
+#rateValue {
+  font-size: 12px;
+  width: auto;
+}
+#rates {
+  height: 84px;
+  margin: 0;
+}
+#timeline {
+  height: 90px;
+  margin-top: -3px;
+}
+#hint:not(:empty) {
+  position: absolute;
+  bottom: 26px;
+  right: 14px;
+  background: #163738;
+  color: white;
+  padding: 3px 7px;
+  pointer-events: none;
+  border-radius: 5px;
+  font-size: 12px;
+}
+#sleepPanel,
+#rest,
+#daily,
+#layout,
+#clockSummary,
+#dayTable,
+#fullResult,
+#about {
+  margin-top: 9px;
+}
+#sleepPanel h2 {
+  white-space: nowrap;
+}
+#sleepTotal {
+  font-weight: 500;
+  color: #176b63;
+  margin-left: 5px;
+}
+#sleepReadout {
+  color: #526575;
+  font-size: 12px;
+  margin-right: auto;
+}
+#sleepGraph {
+  height: 116px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#sleepKey {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#sleepKey span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  background: var(--swatch);
+}
+#sleepKey span:first-child:nth-last-child(3):before {
+  background: repeating-linear-gradient(130deg, #f6ca76 0 3px, #b98738 3px 4px);
+}
+.sleepFooter,
+#restSource,
+#restLegend,
+#restValue {
+  font-size: 12px;
+  color: #526575;
+  line-height: 1.4;
+  margin: 0;
+}
+#layout {
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 12px;
+}
+#issues {
+  margin-top: 6px;
+  max-height: 380px;
+}
+#issues button {
+  margin-bottom: 4px;
+  padding: 8px 9px;
+  font-size: 13px;
+}
+#issues small {
+  margin-top: 2px;
+  font-size: 12px;
+}
+#ecg {
+  height: clamp(155px, 21vh, 220px);
+}
+#reason {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+#measure {
+  margin: 0;
+  padding: 4px 8px;
+}
+#pan {
+  margin: 2px 0;
+}
+#acc {
+  height: 98px;
+}
+.waveExtras {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 4px;
+}
+#motion {
+  min-width: 0;
+  flex: 1;
+}
+#motion h2,
+#shape small {
+  font-size: 12px;
+  color: #526575;
+  letter-spacing: 0;
+}
+#shape {
+  width: 28%;
+  margin: 0;
+}
+#shape svg {
+  max-height: 82px;
+}
+#restChart {
+  height: 360px;
+}
+.restTop,
+#clockSummary .row {
+  margin: 0 0 5px;
+}
+#moreRest {
+  margin: 8px 0 0;
+}
+#moreRest .monthStats {
+  margin-top: 12px;
+}
+#monthSummary:not([hidden]) {
+  margin: 0 0 8px;
+}
+#monthSummary strong {
+  font-size: 20px;
+}
+#monthSummary small:last-child {
+  display: none;
+}
+.monthPlot {
+  margin-top: 16px;
+}
+#monthChart {
+  height: 132px;
+}
+#monthNote:empty {
+  display: none;
+}
+#monthDay .monthLinks,
+#fullBody .monthLinks {
+  max-height: 160px;
+  overflow: auto;
+}
+#monthDay p,
+#fullBody p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  header {
+    height: 43px;
+  }
+  header b {
+    font-size: 16px;
+  }
+  header svg {
+    width: 27px;
+  }
+  #exit,
+  #fullButton {
+    font-size: 12px;
+  }
+  .toolbar {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #coverage {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+  #fullButton {
+    margin-left: auto;
+  }
+  .panel,
+  #rest,
+  #daily,
+  #clockSummary {
+    padding: 8px 10px;
+  }
+  #layout {
+    display: block;
+  }
+  #list {
+    padding-top: 0;
+  }
+  #list > .row {
+    display: none;
+  }
+  #issues {
+    margin: 0;
+    gap: 5px;
+  }
+  #issues button {
+    min-width: max-content;
+    padding: 6px 8px;
+  }
+  #issues small {
+    font-size: 11px;
+  }
+  #detail {
+    margin-top: 4px;
+  }
+  #detail .row {
+    gap: 4px;
+  }
+  #detail h2 {
+    font-size: 14px;
+  }
+  #zoom button,
+  #resume {
+    font-size: 12px;
+    padding: 5px 6px;
+  }
+  #priority {
+    font-size: 14px;
+  }
+  #legend {
+    font-size: 11px;
+    gap: 8px;
+  }
+  #rates {
+    height: 74px;
+  }
+  .row,
+  .sleepFooter {
+    gap: 4px;
+  }
+  #restRange {
+    font-size: 12px;
+    max-width: 46%;
+  }
+  #sleepReadout {
+    order: 3;
+    flex-basis: 100%;
+    min-height: 15px;
+  }
+  #sleepKey,
+  .sleepFooter,
+  #restSource {
+    font-size: 11px;
+  }
+  #sleepKey {
+    gap: 9px;
+  }
+  #sleepGraph {
+    height: 115px;
+  }
+  #ecg {
+    height: 151px;
+  }
+  .waveExtras {
+    display: block;
+  }
+  #shape {
+    width: 100%;
+  }
+  #shape svg {
+    max-height: 62px;
+  }
+  #monthSummary:not([hidden]) {
+    gap: 6px;
+  }
+  #monthSummary strong {
+    font-size: 16px;
+  }
+}
+@media print {
+  .toolbar,
+  #fullResult,
+  #fullStatus {
+    display: none;
+  }
+  #dayView > #sleepPanel.panel {
+    display: block !important;
+  }
+}
+#exit {
+  margin-left: auto;
+}
+#status:not([hidden]) + #exit {
+  margin-left: 0;
+}
+#dayTable summary {
+  font-weight: 650;
+  color: #056b62;
+}
+@media screen and (min-width: 960px) {
+  body {
+    position: relative;
+  }
+  header {
+    height: 52px;
+  }
+  .toolbar {
+    position: absolute;
+    top: 0;
+    left: calc(clamp(10px, 3vw, 44px) + 145px);
+    height: 52px;
+    margin: 0;
+  }
+  #coverage {
+    font-size: 12px;
+    flex: none;
+  }
+  #dashboard {
+    padding-top: 8px;
+  }
+  #dayView > .panel:first-child {
+    padding-top: 9px;
+  }
+  #fullButton {
+    order: -1;
+  }
+}
+@media screen and (max-width: 1120px) and (min-width: 960px) {
+  .toolbar {
+    left: calc(clamp(10px, 3vw, 44px) + 128px);
+    gap: 8px;
+  }
+  #coverage {
+    max-width: 250px;
+  }
+}

@@ -129,6 +129,7 @@ function fullReview(auth) {
         else if (data.state === "complete") {
           render(data.report);
           box.open = true;
+          box.scrollIntoView({ block: "start" });
           note.textContent = data.reused
             ? "No changes since the last full analysis."
             : "Analysis complete. Live review continues separately.";

@@ -338,18 +338,11 @@ function setupMonth() {
       } else line(0, y(d[k]), "bar");
     }
     linkedCharts(active, k);
-    $("monthNote").textContent =
-      (all.length ? "" : "No qualifying values. ") +
-      (k === "count"
-        ? "Early-beat flags per recorded day. "
-        : k === "hr"
-          ? "Daily first and last readings with low and high. "
-          : k === "rate"
-            ? "Early flags as a percentage of detected beats. "
-            : k === "hrv"
-              ? "Median hourly RMSSD during quiet periods. "
-              : "Usable recording time in hours. ") +
-      "Orange dots mark OpenHolter flags. Dashes indicate missing values.";
+    $("monthNote").textContent = all.length
+      ? k === "count"
+        ? "Early flags per recorded day"
+        : ""
+      : "No qualifying values.";
     const detail = $("monthDay");
     detail.replaceChildren();
     make(
@@ -393,8 +386,7 @@ function setupMonth() {
     make(
       detail,
       "p",
-      active.beats.toLocaleString() +
-        " detected beats. Counts cover recorded time only. Flags are experimental and can be missed or false.",
+      active.beats.toLocaleString() + " detected beats · Experimental flags",
     );
     const links = make(detail, "div", "", "monthLinks");
     for (const [at, id, kind, reason] of active.links) {
@@ -431,6 +423,7 @@ function setupMonth() {
     $("dayTable").hidden = true;
     $("status").hidden = on;
     $("dayView").hidden = on;
+    $("recovery").hidden = on;
     $("list").hidden = on;
     $("layout").classList.toggle("archived", on);
     $("dayButton").setAttribute("aria-pressed", String(!on));

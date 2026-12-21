@@ -127,6 +127,9 @@ $("timeline").onpointermove = (e) => {
     ? time(x.at) + " · " + x.kind
     : "No reviewed recording at this time";
 };
+$("timeline").onpointerleave = () => {
+  $("hint").textContent = "";
+};
 $("timeline").onclick = run(async (e) => {
   const x = hit(e);
   if (x) await choose(x, true);
@@ -322,6 +325,14 @@ async function refresh() {
       d,
       run((e) => choose(e, true)),
     );
+    const c = d.report?.current;
+    $("priority").textContent = c?.beats
+      ? [
+          c.early + " early " + (c.early === 1 ? "flag" : "flags"),
+          c.pairs + " " + (c.pairs === 1 ? "pair" : "pairs"),
+          c.runs + " " + (c.runs === 1 ? "sequence" : "sequences"),
+        ].join(" · ")
+      : "No assessed beats";
     renderReport(
       d,
       issues,
@@ -365,19 +376,15 @@ async function refresh() {
         0,
       ) / 60,
     );
-    $("coverage").textContent =
-      Math.floor(mins / 60) +
-      " h " +
-      (mins % 60) +
-      " min reviewed · OpenHolter " +
-      Math.floor(
-        rows.reduce((n, r) => n + (r.features?.assessed || 0), 0) / 60,
-      ) +
-      " min assessed" +
-      (current ? " · Reviewed through " + time(current.end) : "") +
-      (latestEnd && (!current || latestEnd > current.end)
-        ? " · Review pending"
-        : "");
+    $("coverage").textContent = current
+      ? Math.floor(mins / 60) +
+        "h " +
+        (mins % 60) +
+        "m · Reviewed through " +
+        time(current.end)
+      : "No reviewed ECG";
+    if (latestEnd && (!current || latestEnd > current.end))
+      $("coverage").textContent += " · Review pending";
     status();
     timeline();
     list();
@@ -427,7 +434,10 @@ h10Auth.observe(
       selected = null;
       $("detail").hidden = true;
       $("issues").replaceChildren();
-      $("status").textContent = "";
+      $("status").textContent =
+        $("priority").textContent =
+        $("coverage").textContent =
+          "";
     }
   }),
 );

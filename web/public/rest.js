@@ -14,7 +14,7 @@ function setupRest() {
     unavailable = false;
   const names = ["Back", "Left", "Right", "Front", "Upright", "Moving"];
   const stages = ["Awake", "NREM", "REM", "Sleep"];
-  const stageColors = ["#d9a151", "#295875", "#9772bc", "#248a84"];
+
   const colors = [
     "#458ac1",
     "#397b67",
@@ -45,8 +45,7 @@ function setupRest() {
   const early = (r) => r.issues.filter((e) => e.kind.startsWith("Early"));
   const partner = (r) => results[r.id];
   const pending = (r) => loaded && !unavailable && !partner(r);
-  const waitColor = "#f6ca76",
-    unknownColor = "#b9c5d1";
+  const waitColor = "#f6ca76";
   function sleepText(r) {
     if (unavailable) return "Sleep data unavailable";
     if (!loaded) return "Loading sleep";
@@ -111,9 +110,202 @@ function setupRest() {
         sleepText(r)
       : "No reviewed recording at this time";
   }
+  function sleepPlot(start, end) {
+    const chart = $("sleepGraph"),
+      w = chart.clientWidth,
+      h = chart.clientHeight;
+    if (!w) return;
+    const d = devicePixelRatio || 1,
+      c = chart.getContext("2d");
+    chart.width = w * d;
+    chart.height = h * d;
+    c.scale(d, d);
+    const left = 65,
+      span = w - left - 4,
+      x = (t) => left + (span * (t - start)) / Math.max(1, end - start);
+    const stagesY = { Awake: 13, REM: 36, NREM: 59, Sleep: 83 };
+    const stagesName = {
+      Awake: "Awake",
+      REM: "REM",
+      NREM: "Non-REM",
+      Sleep: "Unstaged",
+    };
+    const inks = {
+      Awake: "#bf650c",
+      REM: "#8750b7",
+      NREM: "#1559a0",
+      Sleep: "#0b857a",
+    };
+    c.font = "11px system-ui";
+    c.textBaseline = "middle";
+    c.fillStyle = "#edf2f4";
+    c.fillRect(left, 2, span, 92);
+    const epochs = shown
+      .flatMap((r) =>
+        (partner(r)?.sleep || []).map(([t, label]) => ({ t, label, row: r })),
+      )
+      .filter((e) => e.t >= start && e.t < end)
+      .sort((a, b) => a.t - b.t);
+    c.save();
+    c.beginPath();
+    c.rect(left, 2, span, 92);
+    c.clip();
+    if (loaded && !unavailable) {
+      for (const r of shown) {
+        c.fillStyle = pending(r) ? waitColor : "#ced9e2";
+        c.fillRect(
+          Math.floor(x(r.start)),
+          2,
+          Math.max(1, Math.ceil(x(r.end)) - Math.floor(x(r.start))),
+          92,
+        );
+      }
+      c.save();
+      c.beginPath();
+      for (const r of shown.filter(pending))
+        c.rect(x(r.start), 2, Math.max(1, x(r.end) - x(r.start)), 92);
+      c.clip();
+      c.strokeStyle = "#b98738";
+      c.beginPath();
+      for (let i = left - 96; i < w; i += 8) {
+        c.moveTo(i, 94);
+        c.lineTo(i + 92, 2);
+      }
+      c.stroke();
+      c.restore();
+    }
+    const runs = [];
+    for (const { t, label } of epochs) {
+      const prev = runs.at(-1);
+      if (prev && prev.label === label && Math.abs(t - prev.end) < 1000)
+        prev.end = t + 30000;
+      else runs.push({ start: t, end: t + 30000, label });
+    }
+    for (const r of runs) {
+      c.fillStyle = "#fbfcff";
+      c.fillRect(x(r.start), 2, x(r.end) - x(r.start) + 0.25, 92);
+    }
+    for (const y of Object.values(stagesY)) {
+      c.fillStyle = "#61768b22";
+      c.fillRect(left, y, span, 1);
+    }
+    c.strokeStyle = "#91a1ae";
+    c.setLineDash([2, 4]);
+    c.beginPath();
+    c.moveTo(left, 71);
+    c.lineTo(w, 71);
+    c.stroke();
+    c.setLineDash([]);
+    c.lineJoin = "round";
+    c.lineCap = "round";
+    let prev;
+    for (const r of runs) {
+      const a = x(r.start),
+        b = x(r.end),
+        y = stagesY[r.label],
+        color = inks[r.label];
+      if (
+        prev &&
+        Math.abs(r.start - prev.end) < 1000 &&
+        prev.label !== "Sleep" &&
+        r.label !== "Sleep"
+      ) {
+        c.strokeStyle = "#8b9db5";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(a, stagesY[prev.label]);
+        c.lineTo(a, y);
+        c.stroke();
+      }
+      c.strokeStyle = color;
+      c.lineWidth = 3.5;
+      if (r.label === "Sleep") c.setLineDash([4, 4]);
+      c.beginPath();
+      c.moveTo(a, y);
+      c.lineTo(b, y);
+      c.stroke();
+      c.setLineDash([]);
+      prev = r;
+    }
+    c.restore();
+    for (const [name, y] of Object.entries(stagesY)) {
+      c.fillStyle = inks[name];
+      c.fillText(stagesName[name], 0, y);
+    }
+    const ticks = w < 540 ? 3 : 6;
+    c.fillStyle = "#506570";
+    for (let i = 0; i <= ticks; i++) {
+      c.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
+      const t = start + (i * (end - start)) / ticks;
+      c.fillText(clock(t), x(t), 106);
+    }
+    const value = $("sleepReadout");
+    const resting = epochs.length
+      ? ["REM", "NREM"]
+          .map(
+            (k) =>
+              stagesName[k] +
+              " " +
+              duration(30 * epochs.filter((e) => e.label === k).length),
+          )
+          .join(" · ")
+      : "";
+    value.textContent = resting;
+    function inspect(t, open = false) {
+      const r = shown.find((r) => r.start <= t && t <= r.end);
+      const epoch = epochs.find((e) => t >= e.t && t < e.t + 30000);
+      value.textContent =
+        clock(t) +
+        " · " +
+        (epoch
+          ? stagesName[epoch.label]
+          : r
+            ? sleepText(r)
+            : "No reviewed ECG");
+      if (open && r)
+        openStrip({
+          at: Math.round(t),
+          row: r,
+          kind: "Sleep review",
+          detail: value.textContent,
+        });
+    }
+    const timeAt = (e) =>
+      start +
+      ((end - start) *
+        (e.clientX - chart.getBoundingClientRect().left - left)) /
+        span;
+    chart.onpointermove = (e) => {
+      if (timeAt(e) >= start) inspect(timeAt(e));
+    };
+    chart.onpointerleave = () => {
+      value.textContent = resting;
+    };
+    chart.onclick = (e) => {
+      const t = timeAt(e);
+      if (t >= start && t <= end) inspect(t, true);
+    };
+    let current = epochs.length - 1;
+    chart.onkeydown = (e) => {
+      if (
+        !epochs.length ||
+        !["ArrowLeft", "ArrowRight", "Enter"].includes(e.key)
+      )
+        return;
+      e.preventDefault();
+      if (e.key !== "Enter")
+        current = Math.min(
+          epochs.length - 1,
+          Math.max(0, current + (e.key === "ArrowRight" ? 1 : -1)),
+        );
+      inspect(epochs[current].t + 15000, e.key === "Enter");
+    };
+  }
+
   function paint() {
     if (!signed || !canvas.clientWidth) return;
     const [start, end] = selectRange();
+    sleepPlot(start, end);
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
       d = window.devicePixelRatio || 1;
@@ -133,8 +325,7 @@ function setupRest() {
       ["Breaths/min", 205, 32],
       ["Movement", 249, 24],
       ["Position", 285, 16],
-      ["Sleep est.", 313, 16],
-      ["Signal mask", 341, 14],
+      ["Signal mask", 313, 14],
     ];
     for (const [name, top, size] of bands) {
       c.fillStyle = "#466565";
@@ -146,10 +337,10 @@ function setupRest() {
     for (let i = 0; i <= ticks; i++) {
       const pos = left + (span * i) / ticks;
       c.fillStyle = "#dce6e5";
-      c.fillRect(pos, 16, 1, 344);
+      c.fillRect(pos, 16, 1, 316);
       c.fillStyle = "#546e6c";
       c.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center";
-      c.fillText(clock(start + ((end - start) * i) / ticks), pos, 373);
+      c.fillText(clock(start + ((end - start) * i) / ticks), pos, 346);
     }
     c.textAlign = "left";
     c.save();
@@ -163,28 +354,6 @@ function setupRest() {
       40,
       150,
     ];
-    // Paint coverage first so adjacent uploads do not erase classified epochs.
-    if (loaded && !unavailable) {
-      for (const r of shown) {
-        const l = x(r.start),
-          width = Math.max(1, x(r.end) - l);
-        c.fillStyle = pending(r) ? waitColor : unknownColor;
-        c.fillRect(l, 313, width, 16);
-      }
-      c.save();
-      c.beginPath();
-      for (const r of shown.filter(pending))
-        c.rect(x(r.start), 313, Math.max(1, x(r.end) - x(r.start)), 16);
-      c.clip();
-      c.strokeStyle = "#9e681d";
-      c.beginPath();
-      for (let i = left - 16; i < w; i += 7) {
-        c.moveTo(i, 329);
-        c.lineTo(i + 16, 313);
-      }
-      c.stroke();
-      c.restore();
-    }
     for (const r of shown) {
       const l = x(r.start),
         wid = Math.max(1, x(r.end) - l),
@@ -214,14 +383,10 @@ function setupRest() {
         c.fillStyle = colors[p === "Side" ? 6 : names.indexOf(p)];
         c.fillRect(l, 285, wid, 16);
       }
-      for (const [t, label] of partner(r)?.sleep || []) {
-        c.fillStyle = stageColors[stages.indexOf(label)];
-        c.fillRect(x(t), 313, Math.max(1, x(t + 30000) - x(t)), 16);
-      }
       const masked = 1 - valid(r) / Math.max(0.1, (r.end - r.start) / 1000);
       c.fillStyle =
         masked > 0.1 ? "#bc5d34" : masked > 0.02 ? "#dcab5c" : "#83b6ac";
-      c.fillRect(l, 341, wid, 14);
+      c.fillRect(l, 313, wid, 14);
       for (const e of r.issues.filter((e) => !e.kind.startsWith("Signal"))) {
         c.fillStyle = "#c05517";
         c.fillRect(x(e.at) - 1, 4, 2, 11);
@@ -306,23 +471,23 @@ function setupRest() {
     const sd = good.map((r) => r.extra?.sd).filter(Number.isFinite);
     makeStat("RR deviation", val(sd.length >= 5 ? median(sd) : null, " ms"));
     makeStat("Breathing", val(br.length >= 5 ? median(br) : null, " /min"));
-    makeStat("Estimated asleep", epochs.length ? duration(slept * 30) : "—");
+    $("sleepTotal").textContent = epochs.length
+      ? duration(slept * 30) + " est."
+      : "—";
     const source = $("restSource");
     source.textContent = !shown.length
-      ? "No recordings in this window."
+      ? "No reviewed ECG"
       : unavailable
-        ? "Sleep analysis unavailable. Try again at the next refresh."
+        ? "Sleep unavailable"
         : !loaded
-          ? "Loading sleep analysis…"
-          : (at
-              ? "Sleep analysis · " + new Date(at).toLocaleString()
-              : "Sleep analysis has not run yet") +
+          ? "Loading…"
+          : (at ? "Analyzed " + clock(at) : "Awaiting analysis") +
             (waiting.length
               ? " · " +
                 Math.max(1, Math.round(pendingSec / 60)) +
                 " min pending"
-              : " · All shown uploads processed") +
-            ". Sleep updates daily, separately from beat review.";
+              : "");
+    source.title = at ? new Date(at).toLocaleString() : "";
     focus = Math.max(0, shown.length - 1);
     read(shown[focus]);
     paint();
@@ -330,7 +495,6 @@ function setupRest() {
     legend.replaceChildren();
     for (const [name, color] of [
       ...names.concat("Side").map((n, i) => [n, colors[i]]),
-      ...stages.map((n, i) => [n, stageColors[i]]),
     ]) {
       if (
         !shown.some((r) => pose(r) === name) &&
@@ -340,14 +504,16 @@ function setupRest() {
       const tag = add(legend, "span", name);
       tag.style.setProperty("--swatch", color);
     }
+    const sleepKey = $("sleepKey");
+    sleepKey.replaceChildren();
     if (loaded && !unavailable && shown.length) {
       const tags = [
-        ["Unclassified", unknownColor],
+        ["Unclassified", "#ced9e2"],
         ["No reviewed ECG", "#f0f4f4"],
       ];
-      if (waiting.length) tags.unshift(["Pending sleep analysis", waitColor]);
+      if (waiting.length) tags.unshift(["Pending", waitColor]);
       for (const [title, color] of tags) {
-        const tag = add(legend, "span", title);
+        const tag = add(sleepKey, "span", title);
         tag.style.setProperty("--swatch", color);
       }
     }
@@ -507,7 +673,11 @@ function setupRest() {
       loaded = unavailable = false;
       at = null;
       canvas.width = 1;
+      $("sleepGraph").width = 1;
       for (const id of [
+        "sleepReadout",
+        "sleepKey",
+        "sleepTotal",
         "restStats",
         "restSource",
         "restValue",

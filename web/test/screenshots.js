@@ -297,8 +297,18 @@ try {
     label.textContent = "SYNTHETIC DEMO";
     label.style.cssText =
       "font-weight:650;color:#805327;background:#fff0cf;padding:6px 10px;border-radius:6px;font-size:11px";
-    document.querySelector("header b").after(label);
+    document.querySelector("#legend").append(label);
+    document.querySelector("#monthView h2").after(label.cloneNode(true));
   });
+  await page.locator("#sleepKey").getByText("Pending").waitFor();
+  const verifyHeight = async () => {
+    const y = await page
+      .locator("#ecg")
+      .evaluate((c) => c.getBoundingClientRect().top + scrollY);
+    console.log("ECG top", y);
+    assert.ok(y < 735);
+  };
+  await verifyHeight();
   await page.screenshot({ path: "../docs/overview.png", fullPage: true });
   await page.locator("#reportTitle").click();
   await page.locator("#shape svg").waitFor();
@@ -322,26 +332,26 @@ try {
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
   assert.ok(await page.locator("#restChart").isVisible());
+  await page.locator("#moreRest summary").click();
   await page.getByText(/OpenHolter strips/).waitFor();
   await page.getByText(/Sleep model agreement/).waitFor();
-  await page
-    .locator("#restLegend")
-    .getByText("Pending sleep analysis")
-    .waitFor();
+  await page.locator("#sleepKey").getByText("Pending").waitFor();
   assert.match(await page.locator("#restSource").innerText(), /30 min pending/);
   assert.equal(
     await page
-      .locator("details #restChart, details #acc, details #clockChart")
+      .locator(
+        "details #sleepGraph, details #restChart, details #acc, details #clockChart",
+      )
       .count(),
     0,
   );
   assert.ok(
-    await page.locator("#restChart").evaluate((el) => {
+    await page.locator("#sleepGraph").evaluate((el) => {
       const rgb = el
         .getContext("2d")
         .getImageData(
           0,
-          313 * devicePixelRatio,
+          6 * devicePixelRatio,
           el.width,
           16 * devicePixelRatio,
         ).data;
@@ -351,6 +361,24 @@ try {
       );
     }),
   );
+  assert.ok(
+    await page.locator("#sleepGraph").evaluate((el) => {
+      const ctx = el.getContext("2d");
+      const has = (y, r, g, b) =>
+        ctx
+          .getImageData(0, y * devicePixelRatio, el.width, 1)
+          .data.some(
+            (v, i, a) =>
+              i % 4 === 0 && v === r && a[i + 1] === g && a[i + 2] === b,
+          );
+      return (
+        has(13, 191, 101, 12) && has(36, 135, 80, 183) && has(59, 21, 89, 160)
+      );
+    }),
+  );
+  await page.locator("#sleepGraph").press("ArrowLeft");
+  await page.locator("#sleepGraph").press("Enter");
+  await page.getByRole("heading", { name: "Sleep review" }).waitFor();
   await page.locator("#rest").screenshot({ path: "../docs/rest.png" });
   await page.locator("#restRange").selectOption("night");
   await page.locator("#restRange").selectOption("day");
@@ -407,8 +435,10 @@ try {
     await page.locator("#monthSummary strong").nth(1).innerText(),
     "0.014%",
   );
+  await page.locator("#dayTable summary").click();
   assert.match(await page.locator("#dayRows tr").nth(1).innerText(), /—/);
   await page.locator("#dayRows button").nth(4).click();
+  await page.locator("#dayTable summary").click();
   assert.equal(await dates.nth(25).getAttribute("aria-pressed"), "true");
   await page.locator("#monthMetric").selectOption("count");
   assert.match(
@@ -418,7 +448,7 @@ try {
   await page.locator("#monthMetric").selectOption("hr");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: "../docs/month.png", fullPage: true });
-  await page.locator(".monthLinks button").first().click();
+  await page.locator("#monthDay .monthLinks button").first().click();
   await page
     .locator("#reason")
     .filter({ hasText: /Single upload/ })
@@ -441,6 +471,7 @@ try {
   await page.locator("#dayButton").click();
   assert.ok(await page.locator("#dayTable").isHidden());
   await page.getByRole("heading", { name: "Latest strip" }).waitFor();
+  await verifyHeight();
   await page.locator("#rates").press("ArrowLeft");
   await page.locator("#rates").press("Enter");
   await page

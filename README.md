@@ -28,7 +28,9 @@ You need Android 13+, a Polar H10, JDK 17, Android SDK 35 with ADB, Firebase and
 
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
 
-**[Rest & recovery](docs/rest.png)** shows RR density, movement, position, breathing and estimated sleep directly on the 24-hour view. Striped gold marks time awaiting the daily sleep job. Blue-gray marks processed time without a sleep label. Select a time to inspect the ECG. **Measure interval** places two calipers. The [scheduled Python review](web/companion/README.md) runs on Vercel.
+**Sleep** shows estimated stages as a stepped line. Select a point to open its ECG. Non-REM includes both light and deep sleep. A dashed line marks sleep without a reliable stage. Striped gold marks time awaiting the daily sleep job. Blue-gray marks unclassified time.
+
+**[Recovery](docs/rest.png)** shows RR density, movement, position and breathing. Expand **Recovery details** for secondary statistics. **Measure interval** places two calipers. The [scheduled Python review](web/companion/README.md) runs on Vercel.
 
 Open **[Daily report](docs/report.png)** for early flags, separate shape-only flags, short sequences, quiet heart rate and HRV. Select a shape to compare an example with its local waveform template. [Methods and limits](SETUP.md#daily-report)
 
