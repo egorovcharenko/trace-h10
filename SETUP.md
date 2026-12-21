@@ -6,7 +6,7 @@ Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android
 
 1. Fork this project. Create a dedicated [Firebase project](https://console.firebase.google.com/) and register a web app. Under Authentication, enable Google as a sign-in provider. Keep the web configuration handy.
 2. Import your fork into Vercel with **web** as the root directory and **Other** as the framework. The build command and public output directory are in [vercel.json](web/vercel.json). Set the variables below for Production. Do not give untrusted pull request previews production credentials.
-3. Connect a new **private** Vercel Blob store to that production project. Confirm the token is available. Redeploy after changing any environment variable. During the build, H10 ECG downloads a pinned ONNX model and checks its SHA-256 digest.
+3. Connect a new **private** Vercel Blob store to that production project. Confirm the token is available. Redeploy after changing any environment variable.
 4. Add your stable production hostname under Firebase Authentication → Settings → Authorized domains. Enter only the hostname. Visit the HTTPS dashboard and sign in with your designated account. An empty timeline is expected before the first upload.
 5. Build and provision Android as described below. Do not point the uploader at an instance you do not control.
 
@@ -63,24 +63,24 @@ The phone batches about one minute at a time in memory. It writes no ECG files. 
 
 ## How review works
 
-Every five minutes the server looks for unreviewed segments in the last 24 hours. It skips analysis and summary writes when there is nothing new. The scheduled check still uses function and storage requests. The server processes up to 64 segments per run and retries missed segments on later runs within the window.
+Every five minutes a Python function checks the last 25 hours for new segments. It reads nearby uploads to restore context and updates the recent edges. With no new recordings it skips raw reads, analysis and summary writes. The scheduled check still uses function and storage requests.
 
 The dashboard reads saved summaries every minute. **Synced** tracks the latest upload. **Reviewed through** shows the newest analyzed segment. Earlier gaps are still possible. If **Review pending** persists, check the scheduler and function logs. Refreshing the page does not start analysis.
 
-For each segment the server compares estimated beats with strap timing, checks for motion and signal problems, and applies a small [pretrained ResNet](web/models/README.md) to selected short–long intervals. Rate changes use timing rules. The model runs in the backend without sending samples to an external AI service.
+[OpenHolter](https://github.com/JoonasFI/OpenHolter) provides all ECG beat detection and classification. It analyzes adjacent uploads together and excludes the first and last minute of each continuous analysis window. A gap can start a new window. The latest minute may gain flags when more ECG arrives. The assessed duration excludes those edges but may still contain noise. A short recording may have no assessed beats.
 
-The ECG and RR streams share one sensor. They are not independent medical confirmation. The model was trained on a different ECG lead at 360 Hz. Resampling cannot restore missing detail. Motion, per-upload boundaries and detection errors can conceal events. The system has no validated accuracy for H10 recordings and does not diagnose PVCs, PACs, NSVT or other rhythms.
+Early flags require OpenHolter’s premature label. Shape-only flags are counted separately. VES and SVES are tentative ventricular and supraventricular labels. The strap’s RR and motion data provide context. Noise, missed beats and changes in the available context can change the results. These flags have no validated diagnostic accuracy for the H10.
 
 ### Daily report
 
 Expand **Daily report** under the chart. The rolling window includes uploads ending in the last 24 hours. Counts cover recorded segments only. An early flag rate is the number of early flags divided by detected beats. Never interpret it as clinical ectopic burden. The detector can miss events, especially across upload boundaries.
 
-- Each segment with enough clean beats gets a median template of normalized, filtered 25-sample windows centered on detected peaks. Shape comparison allows two samples of alignment error. Similar flagged beats are grouped at correlation 0.94 or higher. Numbers can change on refresh. Select a group to open its latest example. Orange is the flagged shape and teal is the segment template. Use the raw ECG above for scale.
-- Short pairs and sequences require consecutive short intervals, dissimilar shapes, matching strap timing and a motion check. Sequence counts include the separate abrupt rate rule. These are experimental screening rules. They cannot establish the origin of a beat or diagnose ventricular tachycardia.
-- Quiet HR and RMSSD use medians of qualifying 50–70 second segments with little motion, a stable template, matching median timing and no flagged events. RMSSD uses adjacent strap RR differences after excluding outliers. Midnight to 6 am follows the browser clock. Low movement can include wakefulness. After movement, HR change uses consecutive active and quiet segments with a starting rate of at least 100 bpm and readings about a minute apart.
-- Experimental breathing estimates require matching dominant frequencies in successive beat amplitudes and intervals. A dash means insufficient evidence. These thresholds have no clinical validation.
+- Each segment with enough peaks gets a median template using 25-sample ECG windows. Shapes are normalized and compared with up to two samples of alignment error. Correlation of 0.94 or higher groups examples for navigation only. Select a group to compare a flagged shape in orange with its teal template.
+- Pairs and sequences group existing OpenHolter flags. They add no extra beats to the totals and cannot diagnose ventricular tachycardia.
+- Quiet HR and RMSSD use medians of qualifying 50–70 second segments with little motion, matching median timing and no flagged events. RMSSD uses adjacent strap RR differences after excluding outliers. Midnight to 6 am follows the browser clock. Low movement can include wakefulness. After movement, HR change uses consecutive active and quiet segments with a starting rate of at least 100 bpm and readings about a minute apart.
+- Experimental breathing estimates require agreement across multiple signals in OpenHolter. A dash means insufficient evidence.
 - The baseline uses the previous 30 nonoverlapping 24-hour periods ending before the current window, aligned to the hour. Each needs at least one usable hour. Each quiet measure requires five qualifying segments. The comparison uses the median of at least three eligible days, using hourly medians for quiet measures within each prior day. Recording schedules and movement can bias comparisons.
-- The new private summary cache builds from the latest 24 hours on upgrade. It replaces rolling summaries and prunes hourly aggregates older than 32 days on successful writes. Raw recordings and older cache versions remain until deleted.
+- On upgrade the new review cache starts from the latest 25 hours. Each successful update keeps hourly aggregates for roughly 32 days. Raw recordings and older cache versions remain until deleted. See [historical review](web/companion/README.md#historical-review) to rebuild the monthly view.
 
 ![Synthetic report and waveform comparison](docs/report.png)
 
@@ -92,7 +92,7 @@ The summary adds early flags, pairs and sequences across recorded dates. The fla
 
 Each day combines hours according to the start of their UTC hour in local time. This approximates midnight in time zones with fractional offsets. Candles use the first, last, lowest and highest strap readings. Quiet HR and HRV use medians of hourly medians with at least five qualifying segments per day. A dash means the measure is unavailable. Partial days can have very different recording coverage.
 
-Orange dots mark timing flags. Daily totals include all reviewed timing flags. The view links up to eight examples per hour, prioritizing pairs and sequences. Each link opens one upload, so the strip can end at a segment boundary. Older summaries may lack candles or links until recordings are reprocessed.
+Orange dots mark days with OpenHolter flags. Select a day to see all linked flags, including shape-only examples. Each strip displays one upload and may end at an upload boundary.
 
 ![Synthetic 30-day chart with a selected day and review link](docs/month.png)
 
@@ -113,15 +113,16 @@ npx playwright install chromium
 npm run screenshots
 ```
 
+Also run the [Python checks](web/companion/README.md#synthetic-checks).
 The placeholder configuration only supports build and test runs. Screenshots use offline browser routing and generated signals. The tests cover binary sample decoding, URL validation, malformed uploads, absent credentials, model execution, synthetic signals and dashboard interactions. Test with your own hardware before relying on data collection. Never attach real ECG data, API keys or account screenshots to a public issue.
 
-Independent project. No affiliation with or endorsement by Polar, Google or Vercel. The Android app and Node dashboard use the [MIT license](LICENSE). The [Python companion and handler](web/companion/README.md) use AGPL-3.0-or-later. The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.
+Independent project. No affiliation with or endorsement by Polar, Google or Vercel. The Android app and Node dashboard use the [MIT license](LICENSE). The [Python companion and handlers](web/companion/README.md) use AGPL-3.0-or-later. The Gradle wrapper retains its separate license.
 
 ## Read the timeline
 
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
 
-Teal shows reviewed recordings. Gray means there is no reviewed data. Select an orange timing marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
+Teal shows reviewed recordings. Gray means there is no reviewed data. Select an orange beat marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
 
 ![Synthetic 24-hour dashboard with a selected early beat and a ten-second ECG strip](docs/overview.png)
 

@@ -19,15 +19,15 @@
     }
   ],
   "functions": {
-    "api/review.js": {
-      "includeFiles": "{models/resnet1d.onnx,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{wasm,mjs}}",
-      "maxDuration": 60
-    },
     "api/data.js": {
       "maxDuration": 60
     },
     "api/overnight.py": {
       "maxDuration": 300,
+      "includeFiles": "companion/**"
+    },
+    "api/review.py": {
+      "maxDuration": 240,
       "includeFiles": "companion/**"
     }
   },

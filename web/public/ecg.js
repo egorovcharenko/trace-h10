@@ -142,7 +142,9 @@ function list() {
   }
   if (!issues.length)
     box.textContent = rows.length
-      ? "No flagged intervals in the analyzed recordings."
+      ? rows.some((r) => r.beats)
+        ? "No flags in assessed ECG."
+        : "No beats assessed yet. OpenHolter requires over two minutes of continuous ECG and a usable signal."
       : "No reviewed recordings yet. New uploads are reviewed every 5 minutes.";
   box.scrollLeft = left;
   box.scrollTop = top;
@@ -360,7 +362,11 @@ async function refresh() {
       Math.floor(mins / 60) +
       " h " +
       (mins % 60) +
-      " min reviewed" +
+      " min reviewed · OpenHolter " +
+      Math.floor(
+        rows.reduce((n, r) => n + (r.features?.assessed || 0), 0) / 60,
+      ) +
+      " min assessed" +
       (current ? " · Reviewed through " + time(current.end) : "") +
       (latestEnd && (!current || latestEnd > current.end)
         ? " · Review pending"

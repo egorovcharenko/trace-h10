@@ -18,7 +18,7 @@ os.environ["MPLCONFIGDIR"] = "/tmp/plot-config"
 # Do not emit object URLs or upload identifiers in routine HTTP logs.
 for name in ("httpx", "httpx2", "httpcore", "httpcore2"):
     logging.getLogger(name).setLevel(logging.WARNING)
-CACHE = "derived/last-day-v5.json"
+CACHE = "derived/openholter-day-v1.json"
 OUTPUT = "derived/companion-v1.json"
 
 

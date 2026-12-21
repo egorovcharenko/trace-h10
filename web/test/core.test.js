@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gzipSync } from "node:zlib";
 import handler from "../api/data.js";
-import { detect, ready } from "../detect.js";
+
 import { parseUpload } from "../validate.js";
 const make = (bpm = 80) => {
   const d = { end: Date.now(), ECG: "", RR: "", ACC: "", HR: "" };
@@ -55,21 +55,4 @@ test("read and write require different credentials", async () => {
   };
   for (const method of ["GET", "POST"])
     assert.equal(await handler({ method, headers: {}, query: {} }, res), 401);
-});
-test("model loads and executes", async () => assert.equal(await ready(), true));
-test("regular and steady elevated rhythms do not trigger rate flags", async () => {
-  for (const rate of [80, 120]) {
-    const r = await detect(make(rate));
-    assert.ok(r.beats > 8);
-    assert.equal(r.issues.length, 0);
-  }
-});
-test("large artificial disturbance is flagged as signal noise", async () => {
-  const d = make(),
-    lines = d.ECG.split("\n");
-  lines[350] = lines[350].replace(/;\d+$/, ";8500");
-  d.ECG = lines.join("\n");
-  assert.ok(
-    (await detect(d)).issues.some((e) => e.kind === "Signal disturbance"),
-  );
 });

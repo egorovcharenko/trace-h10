@@ -1,7 +1,7 @@
 import { report } from "./report.js";
 import { get, list } from "@vercel/blob";
 import { gunzipSync } from "node:zlib";
-export const cachePath = "derived/last-day-v5.json";
+export const cachePath = "derived/openholter-day-v1.json";
 export const dayMs = 86400000;
 export async function readSegment(id) {
   const b = await get("v1/" + id, { access: "private" });

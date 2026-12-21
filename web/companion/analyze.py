@@ -62,6 +62,19 @@ def decode(d):
     return d["id"], d["end"], ns, uv, stamps, xyz
 
 
+def breathing(rt, amplitude, review, at, xyz, duration):
+    flags = np.array(review["events"])
+    bad = np.zeros(len(rt), dtype=bool)
+    if len(flags):
+        bad[np.searchsorted(rt, flags - 0.002).clip(0, len(rt) - 1)] = True
+    rr = np.r_[np.nan, np.diff(rt) * 1000]
+    rr[(rr < 300) | (rr > 2000)] = np.nan
+    tx, motion = respiration.acc_series(at, xyz)
+    return respiration.estimate(
+        rt, rr, np.abs(amplitude), bad, tx, motion, duration, win=55, step=30
+    )
+
+
 def analyze(group, result):
     if not group:
         return
@@ -89,16 +102,7 @@ def analyze(group, result):
         return
     rt = times[peaks]
     review = beats.classify_beats(times, volts, hz, duration)
-    flags = np.array(review["events"])
-    bad = np.zeros(len(rt), dtype=bool)
-    if len(flags):
-        bad[np.searchsorted(rt, flags - 0.002).clip(0, len(rt) - 1)] = True
-    rr = np.r_[np.nan, np.diff(rt) * 1000]
-    rr[(rr < 300) | (rr > 2000)] = np.nan
-    tx, motion = respiration.acc_series(at, xyz)
-    rates = respiration.estimate(
-        rt, rr, np.abs(baseline[peaks]), bad, tx, motion, duration, win=55, step=30
-    )
+    rates = breathing(rt, baseline[peaks], review, at, xyz, duration)
     start = group[0][1] / 1000 - (group[0][2][-1] - origin) / 1e9
     # Sleep models assume a sustained rest recording. Suppress short and upright-only sessions.
     sleep = (
@@ -113,8 +117,6 @@ def analyze(group, result):
         mask = (rt >= left) & (rt <= right)
         n = int(mask.sum())
         entry = {"peaks": n, "positions": [int(np.sum(pos == j)) for j in range(6)]}
-        matched = flags[(flags >= left) & (flags <= right)]
-        entry["flags"] = [int(round(end - (right - v) * 1000)) for v in matched]
         breaths = [
             r["rate"]
             for r in rates

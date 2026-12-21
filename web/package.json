@@ -14,10 +14,9 @@
   },
   "dependencies": {
     "@vercel/blob": "^3.0.0",
-    "jose": "^6.3.1",
-    "onnxruntime-web": "^1.31.1",
+    "esbuild": "0.28.2",
     "firebase": "13.5.1",
-    "esbuild": "0.28.2"
+    "jose": "^6.3.1"
   },
   "devDependencies": {
     "playwright": "1.66.1"

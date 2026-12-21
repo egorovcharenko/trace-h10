@@ -6,9 +6,9 @@ const browser = await chromium.launch();
 const now = Date.UTC(2026, 0, 1, 18),
   minute = 60000;
 const events = [
-  [48, "Early beat to review", "510 → 1020 ms · ECG and strap timing agree"],
+  [48, "Early beat · VES", "510 → 1020 ms · OpenHolter"],
   [265, "Signal disturbance", "Motion nearby"],
-  [562, "Abrupt rate change", "4 short intervals · strap timing agrees"],
+  [562, "Shape only · VES", "OpenHolter · unusual shape"],
   [942, "Signal gap", "2.1 s between samples"],
 ];
 function demoRates(i) {
@@ -47,6 +47,7 @@ const rows = Array.from({ length: 1440 }, (_, i) => ({
     move: i % 3 ? 10 : 70,
     quiet: !!(i % 3),
     usable: 60,
+    assessed: 60,
     compared: 73,
     bpm: demoRates(i)[0].open,
     rmssd: 40 + (i % 13),
@@ -70,6 +71,9 @@ const rows = Array.from({ length: 1440 }, (_, i) => ({
     .filter(([m]) => m === i)
     .map(([, kind, detail]) => ({
       kind,
+      ...(/^(Early|Shape)/.test(kind)
+        ? { label: "VES", premature: kind.startsWith("Early") }
+        : {}),
       detail,
       at: now - (i + 0.5) * minute,
     })),
@@ -180,6 +184,8 @@ try {
       {
         beats: 2000,
         early,
+        ves: early,
+        assessed: 3600,
         runs: 0,
         pairs: 0,
         usable: 1500 + i * 50,
@@ -194,7 +200,7 @@ try {
           n + 25 + (i % 5) * 7,
         ],
         links: early
-          ? [[t + 690000, String((29 - i) * 1440 + 48), "Early beat to review"]]
+          ? [[t + 690000, String((29 - i) * 1440 + 48), "Early beat · VES"]]
           : [],
       },
     ];
@@ -236,10 +242,7 @@ try {
     });
   });
   await page.goto("https://demo.invalid/");
-  await page
-    .getByText("Early beat to review", { exact: false })
-    .first()
-    .click();
+  await page.getByText("Early beat · VES", { exact: false }).first().click();
   await page.getByText(/510 →/).waitFor();
   await page.evaluate(() => {
     const label = document.createElement("span");
@@ -271,7 +274,7 @@ try {
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
   await page.locator("#rest summary").click();
-  await page.getByText(/OpenHolter also flagged 1 of 1/).waitFor();
+  await page.getByText(/OpenHolter strips/).waitFor();
   await page.getByText(/Sleep model agreement/).waitFor();
   await page.locator("#rest").screenshot({ path: "../docs/rest.png" });
   await page.locator("#restRange").selectOption("night");
@@ -382,7 +385,7 @@ try {
     /Review pending/,
   );
   await page.locator("#rest summary").click();
-  await page.getByText(/OpenHolter also flagged/).waitFor();
+  await page.getByText(/OpenHolter strips/).waitFor();
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

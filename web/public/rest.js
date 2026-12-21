@@ -348,41 +348,17 @@ function setupRest() {
       "p",
       "Positions use the dominant orientation in each upload. Strap rotation can swap sides. Motion filtering affects counts.",
     );
-    if (local.length) {
-      const other = local.flatMap((r) =>
-          partner(r).flags.map((t) => ({ row: r, at: t })),
-        ),
-        mine = local.flatMap((r) => early(r).map((e) => ({ ...e, row: r })));
-      const near = (a, b) => Math.abs(a.at - b.at) <= 120;
-      const shared = mine.filter((e) => other.some((v) => near(v, e)));
-      const unmatched = other.filter((e) => !mine.some((v) => near(v, e)));
-      add(notes, "h3", "Second beat review");
-      add(
-        notes,
-        "p",
-        "OpenHolter also flagged " +
-          shared.length +
-          " of " +
-          mine.length +
-          " early markers within 120 ms. It flagged " +
-          other.length +
-          " events overall. Agreement on the same signal cannot confirm a diagnosis.",
-      );
+    const tagged = shown
+      .flatMap((r) =>
+        r.issues.filter((e) => e.label).map((e) => ({ ...e, row: r })),
+      )
+      .sort((a, b) => b.at - a.at);
+    if (tagged.length) {
+      add(notes, "h3", "OpenHolter strips");
       const links = add(notes, "div", "", "monthLinks");
-      for (const [group, title] of [
-        [shared, "Both"],
-        [mine.filter((e) => !shared.includes(e)), "Dashboard"],
-        [unmatched, "OpenHolter"],
-      ]) {
-        for (const e of group.slice(-4).reverse()) {
-          const btn = add(links, "button", title + " · " + time(e.at));
-          btn.onclick = () =>
-            openStrip({
-              kind: "Timing review",
-              detail: title + " · experimental marker",
-              ...e,
-            });
-        }
+      for (const e of tagged.slice(0, 6)) {
+        const btn = add(links, "button", e.kind + " · " + time(e.at));
+        btn.onclick = () => openStrip(e);
       }
     }
     const transitions = [];

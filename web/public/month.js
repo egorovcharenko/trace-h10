@@ -17,11 +17,22 @@ function calendarDays({ now, hours }) {
   for (const [t, h] of hours) map.get(key(t))?.parts.push(h);
   for (const d of days) {
     const total = (k) => d.parts.reduce((n, x) => n + (x[k] || 0), 0);
-    for (const k of ["beats", "usable", "early", "runs", "pairs"])
+    for (const k of [
+      "beats",
+      "usable",
+      "assessed",
+      "shapeOnly",
+      "ves",
+      "sves",
+      "unknown",
+      "early",
+      "runs",
+      "pairs",
+    ])
       d[k] = total(k);
     d.links = d.parts.flatMap((p) => p.links || []).sort((a, b) => b[0] - a[0]);
     d.count = d.beats ? d.early : null;
-    d.flags = d.early + d.runs + d.pairs;
+    d.flags = d.early + d.shapeOnly;
     d.rate = d.beats ? (100 * d.early) / d.beats : null;
     d.coverage = d.parts.length ? d.usable / 3600 : null;
     d.hrv = total("rmssdN") >= 5 ? med(d.parts.map((p) => p.rmssd)) : null;
@@ -51,6 +62,8 @@ function monthTotals(days) {
     recorded,
     beats,
     early,
+    shapeOnly: sum("shapeOnly"),
+    assessed: sum("assessed"),
     pairs: sum("pairs"),
     runs: sum("runs"),
     rate: beats ? (100 * early) / beats : null,
@@ -119,7 +132,11 @@ function setupMonth() {
         value(t, "hrv"),
         t.hrvDays + " qualifying " + (t.hrvDays === 1 ? "day" : "days"),
       ],
-      ["Pairs / sequences", t.pairs + " / " + t.runs, "Timing flags"],
+      [
+        "Pairs / sequences",
+        t.pairs + " / " + t.runs,
+        t.shapeOnly + " shape-only flags",
+      ],
     ]) {
       const cell = make(summary, "div");
       make(cell, "small", label);
@@ -332,7 +349,7 @@ function setupMonth() {
             : k === "hrv"
               ? "Median hourly RMSSD during quiet periods. "
               : "Usable recording time in hours. ") +
-      "Orange dots mark timing flags. Dashes indicate missing values.";
+      "Orange dots mark OpenHolter flags. Dashes indicate missing values.";
     const detail = $("monthDay");
     detail.replaceChildren();
     make(
@@ -350,7 +367,23 @@ function setupMonth() {
       ["Heart rate", value(active, "hr")],
       ["Quiet HR", value(active, "quiet")],
       ["Quiet HRV", value(active, "hrv")],
-      ["Early flags", active.early + " · " + value(active, "rate")],
+      ["OpenHolter", Math.floor(active.assessed / 60) + " min assessed"],
+      [
+        "All labels",
+        active.beats
+          ? active.ves +
+            " VES · " +
+            active.sves +
+            " SVES · " +
+            active.unknown +
+            " other"
+          : "—",
+      ],
+      ["Shape only", active.beats ? active.shapeOnly : "—"],
+      [
+        "Early flags",
+        !active.beats ? "—" : active.early + " · " + value(active, "rate"),
+      ],
       ["Pairs / sequences", active.pairs + " / " + active.runs],
     ]) {
       const cell = make(grid, "div");
@@ -364,8 +397,12 @@ function setupMonth() {
         " detected beats. Counts cover recorded time only. Flags are experimental and can be missed or false.",
     );
     const links = make(detail, "div", "", "monthLinks");
-    for (const [at, id, kind] of active.links) {
-      const b = make(links, "button", time(at) + " · " + kind);
+    for (const [at, id, kind, reason] of active.links) {
+      const b = make(
+        links,
+        "button",
+        time(at) + " · " + kind + (reason ? " · " + reason : ""),
+      );
       b.onclick = run(() =>
         choose(
           {
@@ -373,7 +410,8 @@ function setupMonth() {
             kind,
             row: { id },
             archive: true,
-            detail: new Date(at).toLocaleDateString() + " · Single upload",
+            detail:
+              reason || new Date(at).toLocaleDateString() + " · Single upload",
           },
           true,
         ),
@@ -383,10 +421,7 @@ function setupMonth() {
       make(
         detail,
         "small",
-        active.links.length +
-          " of " +
-          active.flags +
-          " timing strips available. Up to eight examples per hour.",
+        active.links.length + " of " + active.flags + " strips available.",
       );
   }
   function change(on) {

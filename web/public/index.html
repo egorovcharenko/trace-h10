@@ -81,7 +81,7 @@
         <div class="panel">
           <div id="legend">
             <span class="teal">Recorded</span
-            ><span class="amber">Beat timing</span
+            ><span class="amber">Beat flags</span
             ><span class="blue">Signal</span>
           </div>
           <div class="row rateHead">
@@ -125,7 +125,7 @@
           <p>
             Choose a time to open the ECG. Darker RR bands show more intervals
             at that length, from 250 ms at the bottom to 2,000 ms at the top.
-            Orange marks show timing flags. The signal mask tracks detected
+            Orange marks show OpenHolter flags. The signal mask tracks detected
             disturbances. Blank areas are unknown.
           </p>
           <div id="restNotes"></div>
@@ -202,35 +202,28 @@
         <summary>What gets flagged?</summary>
         <p id="health"></p>
         <p>
-          Early beats need a short–long interval pattern, agreement with the
-          strap’s RR stream and a waveform flagged by an experimental ResNet
-          model. Abrupt rate changes require a sudden cluster of at least three
-          short intervals, recovery and matching strap timing. Both checks
-          exclude large motion. Blue marks indicate abrupt signal changes, flat
-          sections or gaps within an upload. Gray areas have no reviewed data.
+          OpenHolter checks continuous ECG every five minutes. The first and
+          last minute of each recording are excluded. The newest minute can be
+          scored as more data arrives. The page refreshes every minute.
         </p>
         <p>
-          Each candle shows the first and last heart rate, with a line from low
-          to high. Teal rises, indigo falls. Every five minutes the server
-          reviews new uploads, one segment at a time. The page refreshes every
-          minute. Motion, missed beats and boundaries can hide events or produce
-          false flags. The model was trained on a different lead and has not
-          been validated for the H10. This is a review aid, not a diagnosis or
-          an alert system.
-          <a
-            href="https://github.com/TenzinDhonyoe/ecg-arrhythmia-mitbih-pvc-pac-classifier"
-            target="_blank"
-            rel="noreferrer"
-            >Model details</a
-          >
+          Early flags indicate unusual timing. Shape-only flags are separate.
+          VES and SVES are tentative ventricular and supraventricular labels.
+          Pairs and sequences group flagged beats. Motion and recording gaps can
+          hide beats or create false flags. This experimental tool cannot
+          diagnose a rhythm or send medical alerts.
+        </p>
+        <p>
+          Candles show first, last, lowest and highest heart rate. Blue marks
+          signal problems. Gray shows missing review data.
         </p>
       </details>
     </main>
-    <script src="/rest.js?v=2"></script>
-    <script src="/month.js?v=4"></script>
-    <script src="/insights.js?v=1"></script>
+    <script src="/rest.js?v=3"></script>
+    <script src="/month.js?v=5"></script>
+    <script src="/insights.js?v=2"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=160"></script>
+    <script src="/ecg.js?v=161"></script>
   </body>
 </html>

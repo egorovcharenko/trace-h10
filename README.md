@@ -1,6 +1,6 @@
 # H10 ECG
 
-Record a Polar H10 on Android and review the last 24 hours or 30 days in a private dashboard. The phone uploads ECG (130 Hz), heart rate, beat intervals and motion about once a minute. The server checks for new data every five minutes, even with the dashboard closed. Each deployment supports one wearer and one Google account.
+Record a Polar H10 on Android and review the last 24 hours or 30 days in a private dashboard. The phone uploads ECG (130 Hz), heart rate, beat intervals and motion about once a minute. [OpenHolter](https://github.com/JoonasFI/OpenHolter) is the only ECG beat classifier. The server checks for new data every five minutes, even with the dashboard closed. Each deployment supports one wearer and one Google account.
 
 > **Experimental, for personal review only.** Flags can be wrong and recordings can have gaps. Never rely on this for diagnosis, treatment or emergency alerts.
 
@@ -29,9 +29,9 @@ The 24-hour heart rate chart uses strap readings. Each candle shows the first an
 
 Open **[Rest & recovery](docs/rest.png)** for RR density, movement, position, breathing and estimated sleep. Select a time to inspect the ECG. **Measure interval** places two calipers. The [scheduled Python review](web/companion/README.md) runs on Vercel.
 
-Open **[Daily report](docs/report.png)** for early flags per detected beat, short sequences, quiet heart rate and HRV. Select a shape to compare an example with its local waveform template. [Methods and limits](SETUP.md#daily-report)
+Open **[Daily report](docs/report.png)** for early flags, separate shape-only flags, short sequences, quiet heart rate and HRV. Select a shape to compare an example with its local waveform template. [Methods and limits](SETUP.md#daily-report)
 
-Choose **[30d](docs/month.png)** to see daily heart rate candles, early flags, quiet HRV or recording time. Select a day with an orange dot to open its timing strips. [Monthly coverage](SETUP.md#monthly-view)
+Choose **[30d](docs/month.png)** to see daily heart rate candles, early flags, quiet HRV or recording time. Select a day with an orange dot to open its ECG strips. [Monthly coverage](SETUP.md#monthly-view)
 
 ![Synthetic 24-hour timeline and selected ECG strip](docs/overview.png)
 

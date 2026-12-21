@@ -30,6 +30,10 @@ function renderReport(d, events, open) {
       (c.usable / 3600).toFixed(1) +
       " h after excluding detected noise",
   );
+  el(
+    "p",
+    `OpenHolter · ${Math.floor(c.assessed / 60)} min assessed · ${c.early} early + ${c.shapeOnly} shape only. Across both groups · ${c.ves} VES · ${c.sves} SVES · ${c.unknown} unclassified.`,
+  );
   const table = el("table", "");
   const row = (values, cell = "td") => {
     const tr = el("tr", "", table);
@@ -58,7 +62,7 @@ function renderReport(d, events, open) {
     days +
       " prior days with at least one hour of usable data. Baselines need 3 qualifying days. Quiet medians need 5 clean segments. " +
       c.rmssdN +
-      " qualified for HRV. ¹Experimental breathing estimates require matching rhythms in beat timing and amplitude. " +
+      " qualified for HRV. ¹Experimental breathing estimates require agreement across multiple signals. " +
       c.respN +
       " qualified.",
   );
@@ -77,7 +81,7 @@ function renderReport(d, events, open) {
       count(c.other) +
       " (" +
       pct(c.otherFlags, c.other) +
-      "). Motion filters can suppress flags during activity.",
+      "). Motion can cause false flags.",
   );
   const data = d.rows.slice().reverse();
   const night = data.filter((r) => {
@@ -132,8 +136,15 @@ function renderReport(d, events, open) {
     const e = events.find((x) => x.group === i + 1);
     if (e) link("Shape " + (i + 1) + " · " + n, e);
   }
-  for (const e of events.filter((x) => /^(Short |Abrupt)/.test(x.kind)))
-    link(e.kind + " · " + new Date(e.at).toLocaleTimeString(), e);
+  for (const e of events.filter((x) => x.pair || x.sequence))
+    link(
+      (e.pair ? "Pair" : e.sequence + " beats") +
+        " · " +
+        e.kind +
+        " · " +
+        new Date(e.at).toLocaleTimeString(),
+      e,
+    );
   if (!links.childElementCount) el("p", "No grouped strips available.");
   el(
     "p",
