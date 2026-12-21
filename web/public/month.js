@@ -159,6 +159,88 @@ function setupMonth() {
     }
   }
 
+  function linkedCharts(active, k) {
+    const panel = $("linkedCharts"),
+      readout = $("trendReadout");
+    panel.replaceChildren();
+    const grids = [chart];
+    function inspect(d) {
+      readout.textContent =
+        date(d) +
+        " · " +
+        (d.parts.length
+          ? (d.count == null ? "—" : d.count) +
+            " early " +
+            (d.count === 1 ? "flag" : "flags") +
+            " · HRV " +
+            value(d, "hrv") +
+            " · " +
+            value(d, "coverage") +
+            " usable"
+          : "No recording");
+      const i = days.indexOf(d);
+      for (const grid of grids) {
+        grid.querySelector(".inspecting")?.classList.remove("inspecting");
+        grid.children[i]?.classList.add("inspecting");
+      }
+    }
+    for (const [key, title] of [
+      ["count", "Early-beat flags"],
+      ["hrv", "Quiet HRV · ms"],
+    ]) {
+      if (key === k) continue;
+      const top = Math.max(1, ...days.map((d) => d[key] ?? 0));
+      const header = make(panel, "div", "", "trendHeading");
+      make(header, "b", title);
+      make(header, "small", key === "count" ? "Daily count" : "Daily RMSSD");
+      const plot = make(panel, "div", "", "monthPlot linkedPlot");
+      const scale = make(plot, "div", "", "linkedScale");
+      make(scale, "span", String(top));
+      make(scale, "span", "0");
+      const grid = make(plot, "div", "", "linkedGrid " + key);
+      grids.push(grid);
+      for (const [i, d] of days.entries()) {
+        const b = make(grid, "button", "", "linkedDay");
+        const v = d[key];
+        b.setAttribute(
+          "aria-label",
+          date(d) + " · " + title + " · " + (v ?? "Unavailable"),
+        );
+        b.setAttribute("aria-pressed", String(d === active));
+        b.tabIndex = -1;
+        b.onclick = () => chart.children[i].click();
+        if (v == null) {
+          make(b, "span", "", "emptyDay");
+          continue;
+        }
+        const height = (76 * v) / top;
+        const bar = make(b, "span", "", "linkedBar");
+        bar.style.height = height + "%";
+        const label = make(b, "b", String(v), "linkedNumber");
+        label.style.bottom = height + "%";
+        if (v > 999) label.classList.add("bigValue");
+      }
+    }
+    for (const grid of grids) {
+      grid.onpointerleave = () => inspect(active);
+      grid.onfocusout = () => inspect(active);
+      for (const [i, b] of Array.from(grid.children).entries()) {
+        b.onpointerenter = () => inspect(days[i]);
+        b.onfocus = () => inspect(days[i]);
+        if (grid === chart) {
+          b.onkeydown = (e) => {
+            if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+            e.preventDefault();
+            chart.children[
+              Math.min(29, Math.max(0, i + (e.key === "ArrowLeft" ? -1 : 1)))
+            ].focus({ preventScroll: true });
+          };
+        }
+      }
+    }
+    inspect(active);
+  }
+
   function render() {
     if (!days.length) return;
     const active =
@@ -200,7 +282,14 @@ function setupMonth() {
         date(d) +
         " · " +
         (d.parts.length
-          ? value(d, k) + " · " + d.flags + " timing flags"
+          ? value(d, k) +
+            " · " +
+            value(d, "count") +
+            " · quiet HRV " +
+            value(d, "hrv") +
+            " · " +
+            value(d, "coverage") +
+            " usable"
           : "No recording");
       b.title = label;
       b.setAttribute("aria-label", label);
@@ -231,6 +320,7 @@ function setupMonth() {
         );
       } else line(0, y(d[k]), "bar");
     }
+    linkedCharts(active, k);
     $("monthNote").textContent =
       (all.length ? "" : "No qualifying values. ") +
       (k === "count"
@@ -344,6 +434,8 @@ function setupMonth() {
     clear() {
       version++;
       days = [];
+      $("linkedCharts").replaceChildren();
+      $("trendReadout").textContent = "";
       $("dayRows").replaceChildren();
       $("monthSummary").replaceChildren();
       $("dayTable").hidden = true;

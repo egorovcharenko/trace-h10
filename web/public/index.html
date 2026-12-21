@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css?v=5" />
+    <link rel="stylesheet" href="/ecg.css?v=6" />
   </head>
   <body>
     <header>
@@ -49,10 +49,12 @@
               <option value="coverage">Usable time · h</option>
             </select>
           </div>
+          <div id="trendReadout"></div>
           <div class="monthPlot">
             <div id="monthScale"></div>
             <div id="monthChart"></div>
           </div>
+          <div id="linkedCharts"></div>
           <div id="monthAxis"></div>
           <p id="monthNote"></p>
         </div>
@@ -170,7 +172,7 @@
         </p>
       </details>
     </main>
-    <script src="/month.js?v=2"></script>
+    <script src="/month.js?v=3"></script>
     <script src="/insights.js?v=1"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>

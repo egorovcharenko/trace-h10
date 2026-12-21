@@ -237,6 +237,21 @@ try {
   await page.getByText(/28 of 30 days/).waitFor();
   const dates = page.locator(".monthDay");
   assert.equal(await dates.count(), 30);
+  const counts = page.locator(".linkedGrid.count button"),
+    hrv = page.locator(".linkedGrid.hrv button");
+  assert.equal(await counts.count(), 30);
+  assert.equal(await hrv.count(), 30);
+  assert.equal(await counts.nth(29).innerText(), "1");
+  assert.equal(await counts.nth(0).innerText(), "0");
+  assert.equal(await hrv.nth(29).innerText(), "43");
+  assert.equal(await hrv.nth(28).locator(".emptyDay").count(), 1);
+  await hrv.nth(1).hover();
+  assert.match(
+    await page.locator("#trendReadout").innerText(),
+    /1 early flag · HRV 39 ms/,
+  );
+  await counts.nth(1).click();
+  assert.equal(await dates.nth(1).getAttribute("aria-pressed"), "true");
   await dates.nth(2).click();
   await page.getByText("No reviewed recordings on this date.").waitFor();
   assert.equal(await page.locator("#dayRows tr").count(), 28);
@@ -273,6 +288,11 @@ try {
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
+  );
+  await hrv.nth(29).click();
+  assert.match(
+    await page.locator("#trendReadout").innerText(),
+    /1 early flag · HRV 43 ms/,
   );
   await page.locator("#dayButton").click();
   assert.ok(await page.locator("#dayTable").isHidden());

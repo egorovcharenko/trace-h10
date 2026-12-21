@@ -84,7 +84,7 @@ Expand **Daily report** under the chart. The rolling window includes uploads end
 
 ### Monthly view
 
-Choose **30d** for today and the preceding 29 calendar dates in the browser’s time zone. Choose **24h** to return to the rolling timeline. The active view refreshes every minute. The monthly view reads private hourly summaries. It fetches a raw upload only when you open a strip.
+Choose **30d** to compare heart rate, daily early-beat counts and quiet HRV on aligned graphs. Hover or tap a date for values and recording time. The graphs cover today and the preceding 29 calendar dates in the browser’s time zone. Choose **24h** to return to the rolling timeline. The active view refreshes every minute. The monthly view reads private hourly summaries. It fetches a raw upload only when you open a strip.
 
 The summary adds early flags, pairs and sequences across recorded dates. The flag rate divides total early flags by all detected beats. Monthly quiet HRV is the median of qualifying daily RMSSD values, giving each day equal weight and skipping missing values. Compare usable time before comparing counts. Choose **Early flags · count** for daily totals, or select a date in **Recorded days** to review strips.
 
