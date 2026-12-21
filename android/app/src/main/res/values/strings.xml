@@ -1,5 +1,5 @@
 <resources>
-<string name="heading">TRACE   /   POLAR H10</string>
+<string name="heading">H10 ECG</string>
 <string name="server">Configure server</string>
 <string name="sensor">H10 %1$s</string>
 </resources>

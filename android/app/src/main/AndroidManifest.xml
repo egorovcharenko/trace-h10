@@ -9,7 +9,7 @@
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
-<application android:allowBackup="false" android:label="Trace H10" android:dataExtractionRules="@xml/data_rules" android:icon="@drawable/trace" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<application android:allowBackup="false" android:label="H10 ECG" android:dataExtractionRules="@xml/data_rules" android:icon="@drawable/trace" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name=".Main" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <service android:name=".Relay" android:exported="false" android:foregroundServiceType="connectedDevice"/>
 <receiver android:name=".Boot" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>

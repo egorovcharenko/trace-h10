@@ -9,7 +9,7 @@ import {
 const auth = getAuth(initializeApp(FIREBASE_CONFIG));
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
-window.traceAuth = {
+window.h10Auth = {
   login: () => signInWithPopup(auth, provider),
   logout: () => signOut(auth),
   observe: (fn) => onAuthStateChanged(auth, fn),

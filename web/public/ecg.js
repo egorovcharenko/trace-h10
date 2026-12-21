@@ -30,10 +30,10 @@ const run =
 async function get(q) {
   const r = await fetch("/api/data?" + q, {
     cache: "no-store",
-    headers: { Authorization: "Bearer " + (await traceAuth.token()) },
+    headers: { Authorization: "Bearer " + (await h10Auth.token()) },
   });
   if ([401, 403].includes(r.status)) {
-    await traceAuth.logout();
+    await h10Auth.logout();
     throw Error("Use the authorized Google account.");
   }
   if (!r.ok) throw Error("Review unavailable. Retrying shortly.");
@@ -352,12 +352,12 @@ async function refresh() {
     busy = false;
   }
 }
-$("google").onclick = run(() => traceAuth.login());
+$("google").onclick = run(() => h10Auth.login());
 $("exit").onclick = run(async () => {
-  await traceAuth.logout();
+  await h10Auth.logout();
   location.reload();
 });
-traceAuth.observe(
+h10Auth.observe(
   run(async (user) => {
     signed = !!user;
     $("login").hidden = signed;

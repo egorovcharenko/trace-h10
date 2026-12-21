@@ -1,8 +1,8 @@
-# Trace H10
+# H10 ECG
 
 Record a Polar H10 chest strap on Android and review the last 24 hours in your own private dashboard. The phone sends raw ECG, heart rate, RR intervals and three-axis acceleration directly to a Vercel deployment you control. One installation is designed for **one wearer and one Google account**.
 
-> **Experimental software for personal review.** Trace is not a medical device, an emergency monitor or a diagnostic service. It can miss events, flag normal beats and lose data. Do not use it to make treatment decisions or delay medical care. If you think you may have a medical emergency, seek emergency help without waiting for a recording.
+> **Experimental software for personal review.** H10 ECG is not a medical device, an emergency monitor or a diagnostic service. It can miss events, flag normal beats and lose data. Do not use it to make treatment decisions or delay medical care. If you think you may have a medical emergency, seek emergency help without waiting for a recording.
 
 ## Read the timeline
 
@@ -22,7 +22,7 @@ Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android
 
 1. Fork this project. Create a dedicated [Firebase project](https://console.firebase.google.com/) and register a web app. Under Authentication, enable Google as a sign-in provider. Keep the web configuration handy.
 2. Import your fork into Vercel with **web** as the root directory and **Other** as the framework. The build command and public output directory are in [vercel.json](web/vercel.json). Set the variables below for Production. Do not give untrusted pull request previews production credentials.
-3. Connect a new **private** Vercel Blob store to that production project. Confirm the token is available. Redeploy after changing any environment variable. During the build, Trace downloads a pinned ONNX model and checks its SHA-256 digest.
+3. Connect a new **private** Vercel Blob store to that production project. Confirm the token is available. Redeploy after changing any environment variable. During the build, H10 ECG downloads a pinned ONNX model and checks its SHA-256 digest.
 4. Add your stable production hostname under Firebase Authentication → Settings → Authorized domains. Enter only the hostname. Visit the HTTPS dashboard and sign in with your designated account. An empty timeline is expected before the first upload.
 5. Build and provision Android as described below. Do not point the uploader at an instance you do not control.
 
@@ -49,8 +49,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 For long-term use, build a signed release in Android Studio and keep your signing key outside the repository. Use a debug build only for development.
 
-1. Wear your strap and close competing sensor apps. On first setup, make sure only your own active H10 is nearby. Trace can select a sole visible H10 automatically.
-2. Launch **Trace H10**. Enter your dashboard's HTTPS origin, such as `https://your-project.vercel.app`, and the upload secret. Save and tap **Connect**. Allow Nearby devices and notifications. If multiple H10s appear, choose your strap by its printed ID.
+1. Wear your strap and close competing sensor apps. On first setup, make sure only your own active H10 is nearby. H10 ECG can select a sole visible H10 automatically.
+2. Launch **H10 ECG**. Enter your dashboard's HTTPS origin, such as `https://your-project.vercel.app`, and the upload secret. Save and tap **Connect**. Allow Nearby devices and notifications. If multiple H10s appear, choose your strap by its printed ID.
 3. Wait for **Recording** and verify that the upload timestamp advances. Check the dashboard after one or two minutes. If your phone restricts background work, set the app's battery setting to Unrestricted.
 4. Keep Bluetooth on. The foreground service remembers the selected device, attempts to reconnect after a dropout and requests startup after reboot when enabled. A force-stop requires reopening the app. **Pause** stops acquisition and attempts to deliver pending samples. To change straps, pause and re-save server settings.
 
@@ -83,7 +83,7 @@ cd android
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 cd ../web
 npm ci
-FIREBASE_PROJECT_ID=example-trace FIREBASE_API_KEY=demo-only FIREBASE_APP_ID=demo-only npm run build
+FIREBASE_PROJECT_ID=example-h10-ecg FIREBASE_API_KEY=demo-only FIREBASE_APP_ID=demo-only npm run build
 npm test
 npx playwright install chromium
 npm run screenshots
@@ -91,4 +91,4 @@ npm run screenshots
 
 The placeholder configuration only supports build and test runs. Screenshots use offline browser routing and generated signals. The tests cover binary sample decoding, URL validation, malformed uploads, absent credentials, model execution, synthetic signals and dashboard interactions. Test with your own hardware before relying on data collection. Never attach real ECG data, API keys or account screenshots to a public issue.
 
-Independent project. No affiliation with or endorsement by Polar, Google or Vercel. Trace code is available under the [MIT license](LICENSE). The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.
+Independent project. No affiliation with or endorsement by Polar, Google or Vercel. H10 ECG code is available under the [MIT license](LICENSE). The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.

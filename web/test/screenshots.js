@@ -104,9 +104,9 @@ try {
     if (p === "/login.js")
       return route.fulfill({
         contentType: "application/javascript",
-        body: "window.traceAuth={token:()=>'',observe:f=>f(true)}",
+        body: "window.h10Auth={token:()=>'',observe:f=>f(true)}",
       });
-    if (!["/", "/trace.js", "/trace.css"].includes(p)) return route.abort();
+    if (!["/", "/ecg.js", "/ecg.css"].includes(p)) return route.abort();
     return route.fulfill({
       path: "public/" + (p === "/" ? "index.html" : p.slice(1)),
     });

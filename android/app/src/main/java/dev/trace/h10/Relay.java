@@ -250,7 +250,7 @@ public class Relay extends Service {
       return;
     }
     started = now() + 10000;
-    set(known.isEmpty() ? "Open Trace near your H10" : "Waiting for your H10");
+    set(known.isEmpty() ? "Open H10 ECG near your H10" : "Waiting for your H10");
   };
 
   void stopScan() {
@@ -540,7 +540,7 @@ public class Relay extends Service {
     network.execute(() -> {
       PowerManager.WakeLock lock = getSystemService(
         PowerManager.class
-      ).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Trace:upload");
+      ).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "H10ECG:upload");
       lock.acquire(35000);
       try {
         upload(body);
