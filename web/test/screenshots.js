@@ -1,6 +1,6 @@
 // Offline UI test. No persistent browser profile, credentials or real samples.
 import { chromium } from "playwright";
-import fs from "node:fs";
+import { report } from "../report.js";
 import assert from "node:assert/strict";
 const browser = await chromium.launch();
 const now = Date.UTC(2026, 0, 1, 18),
@@ -42,6 +42,15 @@ const rows = Array.from({ length: 1440 }, (_, i) => ({
   start: now - (i + 1) * minute,
   end: now - i * minute,
   hr: 60,
+  beats: 75,
+  features: {
+    move: i % 3 ? 10 : 70,
+    quiet: !!(i % 3),
+    usable: 60,
+    compared: 73,
+    bpm: demoRates(i)[0].open,
+    rmssd: 40 + (i % 13),
+  },
   rates: demoRates(i),
   rr: 80,
   ecg: 7800,
@@ -54,6 +63,15 @@ const rows = Array.from({ length: 1440 }, (_, i) => ({
       at: now - (i + 0.5) * minute,
     })),
 })).filter((r, i) => i < 100 || (i > 210 && i < 680) || (i > 900 && i < 1150));
+const wave = (w) =>
+  Array.from({ length: 25 }, (_, j) =>
+    Math.round(
+      70 * Math.exp(-(((j - 12) / w) ** 2)) -
+        24 * Math.exp(-(((j - 16) / 2) ** 2)),
+    ),
+  );
+Object.assign(rows[48].issues[0], { reference: wave(1.5), shape: wave(3) });
+const demo = report(rows, {}, now);
 function synthetic(i) {
   const end = now - i * minute,
     start = end - minute;
@@ -127,14 +145,16 @@ try {
       return route.fulfill({
         json: url.searchParams.has("id")
           ? synthetic(+url.searchParams.get("id"))
-          : { now, rows, latestEnd },
+          : { now, rows, latestEnd, report: demo },
       });
     if (p === "/login.js")
       return route.fulfill({
         contentType: "application/javascript",
         body: "window.h10Auth={token:()=>'',observe:f=>f(true)}",
       });
-    if (!["/", "/candles.js", "/ecg.js", "/ecg.css"].includes(p))
+    if (
+      !["/", "/candles.js", "/insights.js", "/ecg.js", "/ecg.css"].includes(p)
+    )
       return route.abort();
     return route.fulfill({
       path: "public/" + (p === "/" ? "index.html" : p.slice(1)),
@@ -154,6 +174,13 @@ try {
     document.querySelector("header b").after(label);
   });
   await page.screenshot({ path: "../docs/overview.png", fullPage: true });
+  await page.locator("#reportTitle").click();
+  await page.locator("#shape svg").waitFor();
+  await page.getByText(/Quiet HRV/).waitFor();
+  await page.screenshot({ path: "../docs/report.png", fullPage: true });
+  await page.getByRole("button", { name: /Shape 1 · 1/ }).click();
+  await page.getByText(/510 →/).waitFor();
+  await page.locator("#reportTitle").click();
   await page.getByRole("button", { name: /Signal disturbance/ }).click();
   await page.getByRole("button", { name: "5s" }).click();
   await page
@@ -169,6 +196,12 @@ try {
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.locator("#reportTitle").click();
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

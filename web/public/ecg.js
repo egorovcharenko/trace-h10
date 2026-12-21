@@ -134,7 +134,7 @@ function list() {
     b.className = e.kind.startsWith("Signal") ? "blue" : "amber";
     b.classList.toggle("selected", e.at === selected?.at);
     b.textContent = e.kind;
-    s.textContent = time(e.at);
+    s.textContent = time(e.at) + (e.group ? " · Shape " + e.group : "");
     b.append(s);
     b.onclick = run(() => choose(e, true));
     box.append(b);
@@ -153,6 +153,7 @@ const parse = (d, k) =>
     .filter(Boolean)
     .map((s) => s.split(";"));
 async function choose(e, scroll = false) {
+  renderShape(e);
   $("resume").hidden = e.kind === "Latest strip";
   const n = ++seq;
   selected = e;
@@ -299,6 +300,20 @@ async function refresh() {
     issues = rows
       .flatMap((row) => row.issues.map((e) => ({ ...e, row })))
       .sort((a, b) => b.at - a.at);
+    renderReport(
+      d,
+      issues,
+      run((e) => choose(e, true)),
+    );
+    if (selected?.shape) {
+      const active = issues.find(
+        (x) => x.at === selected.at && x.kind === selected.kind,
+      );
+      if (active) {
+        selected = active;
+        renderShape(active);
+      }
+    }
     const current = rows[0];
     $("health").textContent = "";
     if (current) {
@@ -372,6 +387,8 @@ h10Auth.observe(
     $("dashboard").hidden = $("exit").hidden = !signed;
     if (signed) await refresh();
     else {
+      document.getElementById("reportBody").replaceChildren();
+      document.getElementById("shape").replaceChildren();
       seq++;
       points = [];
       motion = [];

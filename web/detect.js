@@ -1,3 +1,4 @@
+import { features } from "./features.js";
 // Research-only ranking of review strips. Model and limitations in models/README.md.
 import fs from "node:fs";
 import * as ort from "onnxruntime-web/wasm";
@@ -223,6 +224,18 @@ export async function detect(d) {
     });
   }
   return {
+    features: features({
+      peaks,
+      rr,
+      y,
+      time,
+      unusable,
+      belt,
+      motion,
+      acc,
+      issues,
+      sign,
+    }),
     issues,
     beats: peaks.length,
     candidates: candidates.length,

@@ -27,6 +27,8 @@ You need Android 13+, a Polar H10, JDK 17, Android SDK 35 with ADB, Firebase and
 
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
 
+Open **[Daily report](docs/report.png)** for early flags per detected beat, short sequences, quiet heart rate and HRV. Select a shape to compare an example with its local waveform template. [Methods and limits](SETUP.md#daily-report)
+
 ![Synthetic 24-hour timeline and selected ECG strip](docs/overview.png)
 
 [See a synthetic motion example](docs/motion.png) · [How flags work](SETUP.md#how-review-works) · [Privacy and retention](SECURITY.md) · [MIT license](LICENSE)

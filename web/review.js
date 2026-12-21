@@ -1,3 +1,4 @@
+import { historyFor } from "./report.js";
 import { rates } from "./rates.js";
 import { list, put, head } from "@vercel/blob";
 import { cachePath, dayMs, endOf, readSegment, saved } from "./day.js";
@@ -43,7 +44,7 @@ export async function review({
   } while (cursor);
   const report = { processed: 0, failed: 0, remaining: 0 };
   if (!ids.length) return report;
-  const { rows, etag } = await load(now);
+  const { rows, etag, history } = await load(now);
   const map = new Map(rows.map((row) => [row.id, row]));
   const todo = ids
     .filter((id) => !map.has(id))
@@ -82,13 +83,19 @@ export async function review({
       throw Error("Summary changed");
     version = origin.etag;
   }
-  await write(cachePath, JSON.stringify(next), {
-    access: "private",
-    addRandomSuffix: false,
-    contentType: "application/json",
-    ...(version
-      ? { allowOverwrite: true, ifMatch: version }
-      : { allowOverwrite: false }),
-  });
+  await write(
+    cachePath,
+    JSON.stringify(
+      history ? { rows: next, history: historyFor(history, next, now) } : next,
+    ),
+    {
+      access: "private",
+      addRandomSuffix: false,
+      contentType: "application/json",
+      ...(version
+        ? { allowOverwrite: true, ifMatch: version }
+        : { allowOverwrite: false }),
+    },
+  );
   return report;
 }

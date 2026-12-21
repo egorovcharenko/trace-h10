@@ -69,6 +69,19 @@ For each segment the server compares estimated beats with strap timing, checks f
 
 The ECG and RR streams share one sensor. They are not independent medical confirmation. The model was trained on a different ECG lead at 360 Hz. Resampling cannot restore missing detail. Motion, per-upload boundaries and detection errors can conceal events. The system has no validated accuracy for H10 recordings and does not diagnose PVCs, PACs, NSVT or other rhythms.
 
+### Daily report
+
+Expand **Daily report** under the chart. The rolling window includes uploads ending in the last 24 hours. Counts cover recorded segments only. An early flag rate is the number of early flags divided by detected beats. Never interpret it as clinical ectopic burden. The detector can miss events, especially across upload boundaries.
+
+- Each segment with enough clean beats gets a median template of normalized, filtered 25-sample windows centered on detected peaks. Shape comparison allows two samples of alignment error. Similar flagged beats are grouped at correlation 0.94 or higher. Numbers can change on refresh. Select a group to open its latest example. Orange is the flagged shape and teal is the segment template. Use the raw ECG above for scale.
+- Short pairs and sequences require consecutive short intervals, dissimilar shapes, matching strap timing and a motion check. Sequence counts include the separate abrupt rate rule. These are experimental screening rules. They cannot establish the origin of a beat or diagnose ventricular tachycardia.
+- Quiet HR and RMSSD use medians of qualifying 50–70 second segments with little motion, a stable template, matching median timing and no flagged events. RMSSD uses adjacent strap RR differences after excluding outliers. Midnight to 6 am follows the browser clock. Low movement can include wakefulness. After movement, HR change uses consecutive active and quiet segments with a starting rate of at least 100 bpm and readings about a minute apart.
+- Experimental breathing estimates require matching dominant frequencies in successive beat amplitudes and intervals. A dash means insufficient evidence. These thresholds have no clinical validation.
+- The baseline uses the previous 30 nonoverlapping 24-hour periods ending before the current window, aligned to the hour. Each needs at least one usable hour. Each quiet measure requires five qualifying segments. The comparison uses the median of at least three eligible days, using hourly medians for quiet measures within each prior day. Recording schedules and movement can bias comparisons.
+- The new private summary cache builds from the latest 24 hours on upgrade. It replaces rolling summaries and prunes hourly aggregates older than 32 days on successful writes. Raw recordings and older cache versions remain until deleted.
+
+![Synthetic report and waveform comparison](docs/report.png)
+
 ## Data and costs
 
 The upload endpoint accepts the phone's bearer credential. Reads require a verified Google sign-in for the configured account. The backend can read the data. This is not end-to-end encryption. Raw uploads have no automatic expiration. Storage can grow indefinitely. The 24-hour view **does not delete older data**. Manage retention, access and usage charges yourself. See [security and privacy](SECURITY.md) before recording.

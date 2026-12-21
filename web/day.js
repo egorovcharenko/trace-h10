@@ -1,6 +1,7 @@
+import { report } from "./report.js";
 import { get, list } from "@vercel/blob";
 import { gunzipSync } from "node:zlib";
-export const cachePath = "derived/last-day-v4.json";
+export const cachePath = "derived/last-day-v5.json";
 export const dayMs = 86400000;
 export async function readSegment(id) {
   const b = await get("v1/" + id, { access: "private" });
@@ -10,9 +11,12 @@ export async function readSegment(id) {
 }
 export async function saved(now) {
   const b = await get(cachePath, { access: "private", useCache: false });
-  const rows = b ? await new Response(b.stream).json() : [];
+  const { rows, history } = b
+    ? await new Response(b.stream).json()
+    : { rows: [], history: {} };
   return {
     rows: rows.filter((row) => row.end >= now - dayMs),
+    history,
     etag: b?.blob.etag,
   };
 }
@@ -21,12 +25,17 @@ export function endOf(id) {
 }
 // The dashboard reads results and recent upload metadata only.
 export async function day(now = Date.now(), load = saved, scan = list) {
-  const [{ rows }, page] = await Promise.all([
+  const [{ rows, history = {} }, page] = await Promise.all([
     load(now),
     scan({ prefix: "v1/", limit: 2 }),
   ]);
   const latest = page.blobs
     .map((b) => b.pathname.slice(3))
     .find((id) => endOf(id) >= now - dayMs);
-  return { now, rows, latestEnd: latest ? endOf(latest) : null };
+  return {
+    now,
+    rows,
+    report: report(rows, history, now),
+    latestEnd: latest ? endOf(latest) : null,
+  };
 }
