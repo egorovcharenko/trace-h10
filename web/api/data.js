@@ -1,3 +1,4 @@
+import { ticket, latestFull } from "../manual.js";
 import { parseUpload } from "../validate.js";
 import { companion, month, day, readSegment } from "../day.js";
 import { gzipSync } from "node:zlib";
@@ -13,7 +14,7 @@ const project = process.env.FIREBASE_PROJECT_ID;
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   const send = (s, j) => res.status(s).json(j);
-  const write = req.method === "POST",
+  const write = req.method === "POST" && req.query.view !== "full",
     key = process.env.INGEST;
   const token = Buffer.from(req.headers.authorization || "");
   if (write) {
@@ -47,6 +48,11 @@ export default async function handler(req, res) {
     }
   }
   try {
+    if (req.query.view === "full") {
+      if (req.method === "POST") return send(200, ticket());
+      if (req.method === "GET") return send(200, await latestFull());
+      return send(405, {});
+    }
     if (write) {
       let body;
       try {

@@ -374,7 +374,7 @@ async function refresh() {
     status();
     timeline();
     list();
-    if (selected && selected.at < now - day) {
+    if (selected && !selected.archive && selected.at < now - day) {
       selected = null;
       $("detail").hidden = true;
     }
@@ -399,11 +399,13 @@ $("exit").onclick = run(async () => {
   await h10Auth.logout();
   location.reload();
 });
+const syncFull = fullReview(h10Auth);
 h10Auth.observe(
   run(async (user) => {
     signed = !!user;
     $("login").hidden = signed;
     $("dashboard").hidden = $("exit").hidden = !signed;
+    syncFull(signed);
     if (signed) await refresh();
     else {
       restView.clear();

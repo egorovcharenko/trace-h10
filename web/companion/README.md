@@ -17,11 +17,11 @@ Use `vercel crons run /api/overnight` for a manual run after deploying. No recen
 
 ## Historical review
 
-To rebuild up to 32 days of hourly summaries, install the Python dependencies below. Run the following from the web directory in a trusted environment with private store access. Avoid concurrent scheduled writes during the rebuild. It reads all matching recordings into processing batches and replaces the derived cache only after success. Large backfills incur storage requests and can take several minutes. Raw recordings stay intact.
+Sign in and choose **Run full analysis** from either time range. This produces a separate OpenHolter report across all retained uploads, including recordings older than 30 days. It leaves live summaries, recordings and the overnight schedule alone. The dashboard loads the latest completed report and links up to 100 recent flags. The report counts all flags. Different amounts of surrounding ECG can change classifications relative to live review.
 
-```sh
-python -B -c 'import asyncio,time; from vercel import blob; from companion.review import update; print(asyncio.run(update(blob,int(time.time()*1000),backfill=True))["processed"])'
-```
+Each run freezes the upload list and storage versions. New uploads are included on the next fresh run. The browser requests one batch at a time. Keep the tab open to finish automatically. If interrupted, press the button again to resume. Unfinished lists expire after a day. A timed-out worker may hold its lease for up to five minutes. A changed recording stops publication so a retry can take a new snapshot.
+
+The worker scores up to 480 uploads per request with up to five extra uploads on either side for context. The report counts only the central uploads. Unchanged batches are reused. Repeated requests with identical inputs reuse the completed report. New private manifests, batch results and completed reports accumulate under `derived/full-v1/`. They consume storage. A first run reads the archive and can incur significant compute and request costs. Change the version prefix in both the Python worker and Node reader when changing classification rules.
 
 ## Synthetic checks
 

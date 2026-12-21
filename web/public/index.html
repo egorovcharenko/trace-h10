@@ -36,6 +36,23 @@
         </div>
       </div>
       <small id="coverage"></small>
+      <div class="row" style="justify-content: flex-start; margin: 10px 0">
+        <button
+          id="fullButton"
+          style="border: 1px solid #95b6ae; color: #056b62"
+          aria-describedby="fullHint"
+        >
+          Run full analysis
+        </button>
+        <small id="fullHint"
+          >All stored ECG · Separate report · Live review stays on</small
+        >
+      </div>
+      <small id="fullStatus" role="status"></small>
+      <details id="fullResult" class="panel" hidden>
+        <summary id="fullTitle"></summary>
+        <div id="fullBody"></div>
+      </details>
       <section id="monthView" hidden>
         <div id="monthSummary" class="panel" hidden></div>
         <div class="panel">
@@ -223,7 +240,8 @@
     <script src="/month.js?v=5"></script>
     <script src="/insights.js?v=2"></script>
     <script src="/candles.js?v=1"></script>
+    <script src="/full.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=161"></script>
+    <script src="/ecg.js?v=162"></script>
   </body>
 </html>

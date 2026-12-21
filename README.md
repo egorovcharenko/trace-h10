@@ -23,6 +23,7 @@ You need Android 13+, a Polar H10, JDK 17, Android SDK 35 with ADB, Firebase and
 
 - **Wear the strap and tap Connect.** A single visible H10 connects automatically. Choose by ID if several appear. Recording starts on connection. The app tries to reconnect after dropouts.
 - **Lock the phone and check the dashboard.** Sign in with your configured Google account. Check **Synced** after two minutes. **Reviewed through** advances after the next review. Keep the phone within Bluetooth range. Tap **Pause** to stop.
+- **Run full analysis** opens a separate OpenHolter report for all stored ECG. Leave the tab open or press the button again to resume. Recording and scheduled review continue. [How it works](web/companion/README.md#historical-review)
 - **Select a marker** to inspect 5, 10 or 30 seconds of ECG. Open **Movement** to compare a spike with motion. Choose **Back to latest** to resume following new data. The dashboard refreshes every minute.
 
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.

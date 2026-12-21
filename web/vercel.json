@@ -29,6 +29,10 @@
     "api/review.py": {
       "maxDuration": 240,
       "includeFiles": "companion/**"
+    },
+    "api/full.py": {
+      "maxDuration": 240,
+      "includeFiles": "companion/**"
     }
   },
   "outputDirectory": "public",

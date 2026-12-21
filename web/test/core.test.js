@@ -56,3 +56,34 @@ test("read and write require different credentials", async () => {
   for (const method of ["GET", "POST"])
     assert.equal(await handler({ method, headers: {}, query: {} }, res), 401);
 });
+test("upload credential cannot trigger or read a manual review", async () => {
+  const old = process.env.INGEST;
+  try {
+    process.env.INGEST = "f".repeat(64);
+    const res = {
+      setHeader() {},
+      status(s) {
+        this.code = s;
+        return this;
+      },
+      json() {
+        return this.code;
+      },
+    };
+    for (const method of ["GET", "POST"])
+      assert.equal(
+        await handler(
+          {
+            method,
+            headers: { authorization: "Bearer " + process.env.INGEST },
+            query: { view: "full" },
+          },
+          res,
+        ),
+        401,
+      );
+  } finally {
+    if (old === undefined) delete process.env.INGEST;
+    else process.env.INGEST = old;
+  }
+});

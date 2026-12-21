@@ -206,10 +206,50 @@ try {
     ];
   }).filter((_, i) => i !== 2 && i !== 16);
 
+  let manualRuns = 0;
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== "https://demo.invalid") return route.abort();
     const p = url.pathname;
+    if (p === "/api/data" && url.searchParams.get("view") === "full")
+      return route.fulfill({
+        json: route.request().method() === "POST" ? { ticket: "demo" } : {},
+      });
+    if (p === "/api/full") {
+      assert.equal(route.request().headers().authorization, "Bearer demo");
+      manualRuns++;
+      if (manualRuns === 1)
+        return route.fulfill({ json: { state: "running", done: 1, total: 2 } });
+      if (manualRuns > 2) return route.fulfill({ status: 503, json: {} });
+      return route.fulfill({
+        json: {
+          state: "complete",
+          report: {
+            at: now,
+            first: now - minute,
+            last: now,
+            uploads: 2,
+            assessed: 60,
+            beats: 70,
+            early: 1,
+            shapeOnly: 0,
+            pairs: 0,
+            runs: 0,
+            ves: 1,
+            sves: 0,
+            unknown: 0,
+            links: [
+              [
+                now - 48.5 * minute,
+                "48",
+                "Early beat · VES",
+                "Manual test strip",
+              ],
+            ],
+          },
+        },
+      });
+    }
     if (p === "/api/data")
       return route.fulfill({
         json: url.searchParams.has("id")
@@ -228,6 +268,7 @@ try {
     if (
       ![
         "/",
+        "/full.js",
         "/candles.js",
         "/rest.js",
         "/month.js",
@@ -399,6 +440,20 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await page.locator("#fullButton").evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await page.getByText(/Analysis complete/).waitFor();
+  assert.equal(manualRuns, 2);
+  await page.locator("#fullBody button").first().click();
+  await page
+    .locator("#reason")
+    .filter({ hasText: "Manual test strip" })
+    .waitFor();
+  await page.locator("#fullButton").click();
+  await page.getByText(/Previous results are safe/).waitFor();
+  assert.ok(await page.locator("#fullBody button").first().isVisible());
   assert.deepEqual(errors, []);
   console.log("Synthetic dashboard, zoom, motion and mobile layout passed");
 } finally {

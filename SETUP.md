@@ -71,7 +71,11 @@ The dashboard reads saved summaries every minute. **Synced** tracks the latest u
 
 Early flags require OpenHolter’s premature label. Shape-only flags are counted separately. VES and SVES are tentative ventricular and supraventricular labels. The strap’s RR and motion data provide context. Noise, missed beats and changes in the available context can change the results. These flags have no validated diagnostic accuracy for the H10.
 
-### Daily report
+### Manual review
+
+Choose **Run full analysis** for an independent archive report. Existing deployments need no new credentials. Check that signed-out GET and POST requests to `/api/data?view=full` and POST requests to `/api/full` return 401. Use the [historical review guide](web/companion/README.md#historical-review) for resuming a run and estimating storage use.
+
+## Daily report
 
 Expand **Daily report** under the chart. The rolling window includes uploads ending in the last 24 hours. Counts cover recorded segments only. An early flag rate is the number of early flags divided by detected beats. Never interpret it as clinical ectopic burden. The detector can miss events, especially across upload boundaries.
 
@@ -80,7 +84,7 @@ Expand **Daily report** under the chart. The rolling window includes uploads end
 - Quiet HR and RMSSD use medians of qualifying 50–70 second segments with little motion, matching median timing and no flagged events. RMSSD uses adjacent strap RR differences after excluding outliers. Midnight to 6 am follows the browser clock. Low movement can include wakefulness. After movement, HR change uses consecutive active and quiet segments with a starting rate of at least 100 bpm and readings about a minute apart.
 - Experimental breathing estimates require agreement across multiple signals in OpenHolter. A dash means insufficient evidence.
 - The baseline uses the previous 30 nonoverlapping 24-hour periods ending before the current window, aligned to the hour. Each needs at least one usable hour. Each quiet measure requires five qualifying segments. The comparison uses the median of at least three eligible days, using hourly medians for quiet measures within each prior day. Recording schedules and movement can bias comparisons.
-- On upgrade the new review cache starts from the latest 25 hours. Each successful update keeps hourly aggregates for roughly 32 days. Raw recordings and older cache versions remain until deleted. See [historical review](web/companion/README.md#historical-review) to rebuild the monthly view.
+- On upgrade the new review cache starts from the latest 25 hours. Each successful update keeps hourly aggregates for roughly 32 days. Raw recordings and older cache versions remain until deleted. See [historical review](web/companion/README.md#historical-review) to review the entire archive separately.
 
 ![Synthetic report and waveform comparison](docs/report.png)
 
