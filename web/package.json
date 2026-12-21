@@ -1,0 +1,25 @@
+{
+  "name": "trace-h10",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "screenshots": "node test/screenshots.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.0",
+    "jose": "^6.3.1",
+    "onnxruntime-web": "^1.31.1",
+    "firebase": "13.5.1",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

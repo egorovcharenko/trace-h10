@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trace · ECG review</title>
+    <link rel="stylesheet" href="/trace.css" />
+  </head>
+  <body>
+    <header>
+      <b
+        ><svg width="36" height="26" viewBox="0 0 36 26">
+          <path
+            d="M1 14 H9 L12 8 L16 23 L21 2 L24 14 H35"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+            fill="none"
+          /></svg
+        >Trace</b
+      >
+      <span id="status" role="status"></span
+      ><button id="exit" hidden>Sign out</button>
+    </header>
+    <section id="login" hidden>
+      <h1>ECG review</h1>
+      <button id="google">Sign in with Google</button>
+    </section>
+    <p id="message" role="alert"></p>
+    <main id="dashboard" hidden>
+      <div class="row">
+        <h1>Last 24 hours</h1>
+        <small id="coverage"></small>
+      </div>
+      <div class="panel">
+        <div id="legend">
+          <span class="teal">Recorded</span
+          ><span class="amber">Beat timing</span
+          ><span class="blue">Signal</span>
+        </div>
+        <canvas
+          id="timeline"
+          aria-label="Last 24 hours. Select a recording to zoom in."
+        ></canvas>
+        <div id="hint" role="status">
+          Choose a mark or a recorded time to zoom in.
+        </div>
+      </div>
+      <div id="layout">
+        <div id="list">
+          <div class="row">
+            <h2>For review</h2>
+            <span id="count"></span>
+          </div>
+          <div id="issues"></div>
+        </div>
+        <section id="detail" class="panel" hidden>
+          <div class="row">
+            <h2 id="title"></h2>
+            <button id="resume" hidden>Back to latest</button>
+            <div id="zoom">
+              <button data-sec="5">5s</button
+              ><button data-sec="10" class="active">10s</button
+              ><button data-sec="30">30s</button>
+            </div>
+          </div>
+          <p id="reason"></p>
+          <canvas id="ecg" aria-label="Raw ECG in microvolts"></canvas>
+          <input
+            id="pan"
+            type="range"
+            aria-label="Move along recording"
+            step="100"
+          />
+          <details id="motion">
+            <summary>Movement · X, Y, Z</summary>
+            <canvas id="acc" aria-label="X, Y and Z acceleration in g"></canvas>
+          </details>
+        </section>
+      </div>
+      <details id="about">
+        <summary>What gets flagged?</summary>
+        <p id="health"></p>
+        <p>
+          Early beats need a short–long interval pattern, agreement with the
+          strap’s RR stream and a waveform flagged by an experimental ResNet
+          model. Abrupt rate changes require a sudden cluster of at least three
+          short intervals, recovery and matching strap timing. Both checks
+          exclude large motion. Blue marks indicate abrupt signal changes, flat
+          sections or gaps within an upload. Gray areas have no recording.
+        </p>
+        <p>
+          Analysis runs per upload. Motion, missed beats and boundaries can hide
+          events or produce false flags. The model was trained on a different
+          lead and has not been validated for the H10. This is a review aid, not
+          a diagnosis or an alert system.
+          <a
+            href="https://github.com/TenzinDhonyoe/ecg-arrhythmia-mitbih-pvc-pac-classifier"
+            target="_blank"
+            rel="noreferrer"
+            >Model details</a
+          >
+        </p>
+      </details>
+    </main>
+    <script src="/login.js"></script>
+    <script src="/trace.js?v=60"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+.env*
+public/login.js
+node_modules
+test

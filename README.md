@@ -1,0 +1,94 @@
+# Trace H10
+
+Record a Polar H10 chest strap on Android and review the last 24 hours in your own private dashboard. The phone sends raw ECG, heart rate, RR intervals and three-axis acceleration directly to a Vercel deployment you control. One installation is designed for **one wearer and one Google account**.
+
+> **Experimental software for personal review.** Trace is not a medical device, an emergency monitor or a diagnostic service. It can miss events, flag normal beats and lose data. Do not use it to make treatment decisions or delay medical care. If you think you may have a medical emergency, seek emergency help without waiting for a recording.
+
+## Read the timeline
+
+Teal shows recorded time. Gray means there is no upload. Select an orange timing marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
+
+![Synthetic 24-hour dashboard with a selected early beat and a ten-second ECG strip](docs/overview.png)
+
+Switch between 5, 10 and 30 seconds. Drag the slider to inspect adjacent beats. Open **Movement** to compare the waveform with the strap's accelerometer. Motion near a spike can help explain a recording artifact but cannot establish its cause.
+
+![Synthetic five-second spike and aligned three-axis motion trace](docs/motion.png)
+
+Both images are screenshots of the dashboard rendered with **synthetic fixtures and illustrative flags**. They contain no personal recordings and demonstrate the interface only.
+
+## Deploy your own copy
+
+Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android Studio with JDK 17 and Android SDK 35, a Firebase web app and a Vercel account with private Blob storage. The web build uses Node.js 22 or newer.
+
+1. Fork this project. Create a dedicated [Firebase project](https://console.firebase.google.com/) and register a web app. Under Authentication, enable Google as a sign-in provider. Keep the web configuration handy.
+2. Import your fork into Vercel with **web** as the root directory and **Other** as the framework. The build command and public output directory are in [vercel.json](web/vercel.json). Set the variables below for Production. Do not give untrusted pull request previews production credentials.
+3. Connect a new **private** Vercel Blob store to that production project. Confirm the token is available. Redeploy after changing any environment variable. During the build, Trace downloads a pinned ONNX model and checks its SHA-256 digest.
+4. Add your stable production hostname under Firebase Authentication → Settings → Authorized domains. Enter only the hostname. Visit the HTTPS dashboard and sign in with your designated account. An empty timeline is expected before the first upload.
+5. Build and provision Android as described below. Do not point the uploader at an instance you do not control.
+
+| Variable | Value |
+| --- | --- |
+| FIREBASE_PROJECT_ID | Firebase web configuration field projectId |
+| FIREBASE_API_KEY | Firebase web configuration field apiKey |
+| FIREBASE_APP_ID | Firebase web configuration field appId |
+| OWNER_EMAIL | Exact verified email returned by Google for the one permitted viewer |
+| INGEST | A fresh secret consisting of 64 lowercase hexadecimal characters. Generate with `openssl rand -hex 32` and store it in a password manager |
+| BLOB_READ_WRITE_TOKEN | Server credential supplied by the private Blob connection |
+
+The first three variables appear in the browser bundle. Keep the others server-side. Only the upload secret goes into the Android app. Never put a storage token or Firebase service-account key on the phone.
+
+## Install and connect
+
+Open [android](android/) in Android Studio and run the app on your phone, or use the included Gradle wrapper.
+
+```sh
+cd android
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+For long-term use, build a signed release in Android Studio and keep your signing key outside the repository. Use a debug build only for development.
+
+1. Wear your strap and close competing sensor apps. On first setup, make sure only your own active H10 is nearby. Trace can select a sole visible H10 automatically.
+2. Launch **Trace H10**. Enter your dashboard's HTTPS origin, such as `https://your-project.vercel.app`, and the upload secret. Save and tap **Connect**. Allow Nearby devices and notifications. If multiple H10s appear, choose your strap by its printed ID.
+3. Wait for **Recording** and verify that the upload timestamp advances. Check the dashboard after one or two minutes. If your phone restricts background work, set the app's battery setting to Unrestricted.
+4. Keep Bluetooth on. The foreground service remembers the selected device, attempts to reconnect after a dropout and requests startup after reboot when enabled. A force-stop requires reopening the app. **Pause** stops acquisition and attempts to deliver pending samples. To change straps, pause and re-save server settings.
+
+## What is recorded
+
+| Stream | Format |
+| --- | --- |
+| ECG | Nominal 130 Hz, signed microvolts |
+| Acceleration | 25 Hz, three signed axes in mg, ±2 g |
+| HR and RR | Heart rate in beats per minute and reported beat intervals in milliseconds |
+
+The service reconstructs within-packet timing from sensor timestamps and maps it to the phone clock. Clock drift and Bluetooth latency affect absolute times. It supports the H10's uncompressed frame formats. Firmware differences and competing Bluetooth clients can interrupt acquisition.
+
+The phone batches about one minute at a time in memory. It writes no ECG files. It can queue up to 20 pending batches, discarding older data when full. Power loss or process death loses unsent samples. The strap cannot backfill a missing ECG stream. A successful short test does not guarantee overnight coverage.
+
+## How review works
+
+When the dashboard requests the day, the server computes and caches summaries in private storage. It compares estimated beats with strap timing, checks for motion and signal problems, and applies a small [pretrained ResNet](web/models/README.md) to selected short–long intervals. Rate changes use timing rules. The model runs in the backend without sending samples to an external AI service.
+
+The ECG and RR streams share one sensor. They are not independent medical confirmation. The model was trained on a different ECG lead at 360 Hz. Resampling cannot restore missing detail. Motion, per-upload boundaries and detection errors can conceal events. The system has no validated accuracy for H10 recordings and does not diagnose PVCs, PACs, NSVT or other rhythms.
+
+## Data and costs
+
+The upload endpoint accepts the phone's bearer credential. Reads require a verified Google sign-in for the configured account. The backend can read the data. This is not end-to-end encryption. The 24-hour view **does not delete older data**. Manage retention, access and usage charges yourself. See [security and privacy](SECURITY.md) before recording.
+
+## Development
+
+```sh
+cd android
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+cd ../web
+npm ci
+FIREBASE_PROJECT_ID=example-trace FIREBASE_API_KEY=demo-only FIREBASE_APP_ID=demo-only npm run build
+npm test
+npx playwright install chromium
+npm run screenshots
+```
+
+The placeholder configuration only supports build and test runs. Screenshots use offline browser routing and generated signals. The tests cover binary sample decoding, URL validation, malformed uploads, absent credentials, model execution, synthetic signals and dashboard interactions. Test with your own hardware before relying on data collection. Never attach real ECG data, API keys or account screenshots to a public issue.
+
+Independent project. No affiliation with or endorsement by Polar, Google or Vercel. Trace code is available under the [MIT license](LICENSE). The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.
