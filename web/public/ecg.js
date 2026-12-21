@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id),
   day = 86400000;
 let rows = [],
+  latestEnd = null,
   issues = [],
   now = Date.now(),
   selected = null,
@@ -108,7 +109,7 @@ $("timeline").onpointermove = (e) => {
   const x = hit(e);
   $("hint").textContent = x
     ? time(x.at) + " · " + x.kind
-    : "No recording at this time";
+    : "No reviewed recording at this time";
 };
 $("timeline").onclick = run(async (e) => {
   const x = hit(e);
@@ -134,7 +135,7 @@ function list() {
   if (!issues.length)
     box.textContent = rows.length
       ? "No flagged intervals in the analyzed recordings."
-      : "No uploaded recordings in this window.";
+      : "No reviewed recordings yet. New uploads are reviewed every 5 minutes.";
   box.scrollLeft = left;
   box.scrollTop = top;
 }
@@ -269,8 +270,8 @@ for (const b of document.querySelectorAll("[data-sec]"))
   };
 function status() {
   if (!signed) return;
-  const age = rows.length
-    ? Math.round((Date.now() - rows[0].end) / 1000)
+  const age = latestEnd
+    ? Math.round((Date.now() - latestEnd) / 1000)
     : Infinity;
   $("status").textContent =
     age === Infinity
@@ -287,21 +288,19 @@ async function refresh() {
     if (!signed) return;
     now = d.now;
     rows = d.rows;
+    latestEnd = d.latestEnd;
     issues = rows
       .flatMap((row) => row.issues.map((e) => ({ ...e, row })))
       .sort((a, b) => b.at - a.at);
     const current = rows[0];
-    if (!d.modelOK)
-      $("message").textContent =
-        "Waveform model unavailable. Beat review is incomplete.";
+    $("health").textContent = "";
     if (current) {
       const hz = (
         (1000 * (current.ecg - 1)) /
         (current.end - current.start)
       ).toFixed(1);
       $("health").textContent =
-        (d.modelOK ? "Waveform model ready. " : "Model unavailable. ") +
-        "Latest upload · " +
+        "Latest reviewed upload · " +
         current.ecg +
         " ECG samples at " +
         hz +
@@ -326,8 +325,11 @@ async function refresh() {
       Math.floor(mins / 60) +
       " h " +
       (mins % 60) +
-      " min recorded" +
-      (d.remaining ? " · analyzing more" : "");
+      " min reviewed" +
+      (current ? " · Reviewed through " + time(current.end) : "") +
+      (latestEnd && (!current || latestEnd > current.end)
+        ? " · Review pending"
+        : "");
     status();
     timeline();
     list();
@@ -347,7 +349,6 @@ async function refresh() {
         kind: "Latest strip",
         detail: "Raw ECG",
       });
-    if (d.remaining) setTimeout(run(refresh), 1000);
   } finally {
     busy = false;
   }

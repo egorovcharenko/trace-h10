@@ -4,6 +4,8 @@ Each deployment is a single-user system. Use a dedicated private Blob store and 
 
 The Android uploader uses a separate bearer credential. Android Keystore protects its local encrypted copy. The app also retains the server origin, sensor address and connection preference. The credential authorizes writes. Anyone with it can inject data or incur storage costs. Rotate it on suspected exposure. Change INGEST, redeploy and provision the phone again. Pause first. A force-stop discards pending samples if a bad credential prevents the queue draining. Old deployments may retain old credentials. Protect or remove them when rotating.
 
+The scheduler uses its own `CRON_SECRET`. Keep it separate from the upload key. The review endpoint returns counts only. A leaked scheduler credential can trigger processing and incur charges. Rotate it in production and redeploy if exposed.
+
 Use HTTPS, restrict administrative access, disable public blob access and keep production secrets away from preview builds. The backend and hosting provider process readable health data. Platform access logs may retain request metadata. No automatic retention period is configured. To erase data in a dedicated store, stop uploads and delete both raw v1/ objects and derived/ summaries using the provider's storage controls. Verify provider retention and backup behavior separately.
 
 Do not collect another person's data without authorization. Keep credentials, sensor IDs, traces and personal screenshots out of commits, issue reports and build logs. For a vulnerability, use GitHub private vulnerability reporting when available. Otherwise open a minimal issue asking for a private contact without including sensitive details.

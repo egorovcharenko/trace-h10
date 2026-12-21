@@ -41,7 +41,9 @@ public class Relay extends Service {
   int stage;
   String name = "";
   StringBuilder[] rows = empty();
-  final ArrayDeque<JSONObject> queue = new ArrayDeque<>();
+  final Pending queue = new Pending();
+  final ExecutorService encoder = Executors.newSingleThreadExecutor();
+  int encoding;
 
   static StringBuilder[] empty() {
     return new StringBuilder[] {
@@ -129,7 +131,7 @@ public class Relay extends Service {
       set("Paused");
       flush();
       rows = empty();
-      if (queue.isEmpty()) stopSelf();
+      if (queue.isEmpty() && encoding == 0) stopSelf();
       return START_NOT_STICKY;
     }
     if (!prefs.getBoolean("on", false)) {
@@ -149,6 +151,7 @@ public class Relay extends Service {
     paused = true;
     close();
     h.removeCallbacksAndMessages(null);
+    encoder.shutdown();
     network.shutdown();
     super.onDestroy();
   }
@@ -250,7 +253,9 @@ public class Relay extends Service {
       return;
     }
     started = now() + 10000;
-    set(known.isEmpty() ? "Open H10 ECG near your H10" : "Waiting for your H10");
+    set(
+      known.isEmpty() ? "Open H10 ECG near your H10" : "Waiting for your H10"
+    );
   };
 
   void stopScan() {
@@ -520,14 +525,34 @@ public class Relay extends Service {
       int i = 0;
       for (String key : new String[] { "ECG", "HR", "RR", "ACC" })
         body.put(key, rows[i++].toString());
-      if (queue.size() >= 20) {
-        queue.removeFirst();
-        problem = "Buffer full · oldest minute lost";
-      }
-      queue.add(body);
+      long stamp = end;
       end = 0;
       rows = empty();
-      send();
+      encoding++;
+      encoder.execute(() -> {
+        try {
+          Pending.Batch batch = new Pending.Batch(stamp, body.toString());
+          h.post(() -> {
+            if (!alive) return;
+            encoding--;
+            if (queue.offer(batch)) problem =
+              "Buffer full · oldest pending batch evicted";
+            if (!busy && now() >= retryTime) send();
+            else {
+              cloud = queue.size() + " / " + Pending.LIMIT + " pending";
+              set(state);
+            }
+          });
+        } catch (Exception ex) {
+          h.post(() -> {
+            if (!alive) return;
+            encoding--;
+            problem = "Could not encode ECG batch";
+            set(state);
+            if (paused && encoding == 0 && queue.isEmpty()) stopSelf();
+          });
+        }
+      });
     } catch (JSONException ex) {
       throw new IllegalStateException(ex);
     }
@@ -536,7 +561,7 @@ public class Relay extends Service {
   void send() {
     if (busy || queue.isEmpty()) return;
     busy = true;
-    JSONObject body = queue.peek();
+    Pending.Batch body = queue.peek();
     network.execute(() -> {
       PowerManager.WakeLock lock = getSystemService(
         PowerManager.class
@@ -547,18 +572,23 @@ public class Relay extends Service {
         h.post(() -> {
           if (!alive) return;
           busy = false;
-          if (queue.peek() == body) queue.remove();
-          cloud =
-            "Uploaded through " + ts(body.optLong("end")).substring(11, 19);
+          queue.acknowledge(body);
+          retryTime = 0;
+          cloud = "Uploaded through " + ts(body.end).substring(11, 19);
           set(state);
           if (!queue.isEmpty()) send();
-          else if (paused) stopSelf();
+          else if (paused && encoding == 0) stopSelf();
         });
       } catch (Exception ex) {
         h.post(() -> {
           busy = false;
           retryTime = now() + 15000;
-          cloud = "Upload delayed · " + queue.size() + " pending";
+          cloud =
+            "Upload delayed · " +
+            queue.size() +
+            " / " +
+            Pending.LIMIT +
+            " pending";
           set(state);
         });
       } finally {
@@ -567,7 +597,7 @@ public class Relay extends Service {
     });
   }
 
-  void upload(JSONObject body) throws Exception {
+  void upload(Pending.Batch body) throws Exception {
     String origin = Config.origin(prefs.getString("origin", ""));
     String token = Config.token(prefs, origin);
     HttpURLConnection con = (HttpURLConnection) new URL(
@@ -581,19 +611,11 @@ public class Relay extends Service {
       con.setDoOutput(true);
       con.setRequestProperty("Authorization", "Bearer " + token);
       con.setRequestProperty("Content-Type", "application/json");
-      ByteArrayOutputStream zip = new ByteArrayOutputStream();
-      try (
-        java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(
-          zip
-        )
-      ) {
-        gz.write(body.toString().getBytes("UTF-8"));
-      }
       byte[] bytes = new JSONObject()
         .put(
           "packed",
           android.util.Base64.encodeToString(
-            zip.toByteArray(),
+            body.gzip,
             android.util.Base64.NO_WRAP
           )
         )

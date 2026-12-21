@@ -2,7 +2,7 @@
 
 ## Deploy your own copy
 
-Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android Studio with JDK 17 and Android SDK 35, a Firebase web app and a Vercel account with private Blob storage. The web build uses Node.js 22 or newer.
+Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android Studio with JDK 17 and Android SDK 35, a Firebase web app and a Vercel account with private Blob storage. The web build uses Node.js 22 or newer. Choose a [scheduler](#schedule-reviews) before your first deployment.
 
 1. Fork this project. Create a dedicated [Firebase project](https://console.firebase.google.com/) and register a web app. Under Authentication, enable Google as a sign-in provider. Keep the web configuration handy.
 2. Import your fork into Vercel with **web** as the root directory and **Other** as the framework. The build command and public output directory are in [vercel.json](web/vercel.json). Set the variables below for Production. Do not give untrusted pull request previews production credentials.
@@ -17,9 +17,18 @@ Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android
 | FIREBASE_APP_ID | Firebase web configuration field appId |
 | OWNER_EMAIL | Exact verified email returned by Google for the one permitted viewer |
 | INGEST | A fresh secret consisting of 64 lowercase hexadecimal characters. Generate with `openssl rand -hex 32` and store it in a password manager |
+| CRON_SECRET | Generate a second independent value with `openssl rand -hex 32` for the review job. Never reuse the upload key. |
 | BLOB_READ_WRITE_TOKEN | Server credential supplied by the private Blob connection |
 
 The first three variables appear in the browser bundle. Keep the others server-side. Only the upload secret goes into the Android app. Never put a storage token or Firebase service-account key on the phone.
+
+## Schedule reviews
+
+The included [Vercel configuration](web/vercel.json) calls `GET /api/review` every five minutes in production. Set `CRON_SECRET` before deploying. Vercel sends it automatically. This schedule needs [Pro or higher](https://vercel.com/docs/cron-jobs/usage-and-pricing).
+
+On Hobby, remove the top-level `crons` property before deploying. Use a trusted scheduler you control to call the same HTTPS endpoint every five minutes with the header `Authorization: Bearer <CRON_SECRET>`. Store the secret in the scheduler’s secret manager. Use only one scheduler. Without one, uploads continue but new recordings stay unreviewed.
+
+**Upgrading from 1.0** — Keep the existing private store, viewer and upload key. Add the new secret and scheduler, redeploy, then check the job returns HTTP 200. An unauthenticated request must return 401. Pause the phone and let pending uploads finish before updating the APK with the original signing key.
 
 ## Install and connect
 
@@ -48,17 +57,21 @@ For long-term use, build a signed release in Android Studio and keep your signin
 
 The service reconstructs within-packet timing from sensor timestamps and maps it to the phone clock. Clock drift and Bluetooth latency affect absolute times. It supports the H10's uncompressed frame formats. Firmware differences and competing Bluetooth clients can interrupt acquisition.
 
-The phone batches about one minute at a time in memory. It writes no ECG files. It can queue up to 20 pending batches, discarding older data when full. Power loss or process death loses unsent samples. The strap cannot backfill a missing ECG stream. A successful short test does not guarantee overnight coverage.
+The phone batches about one minute at a time in memory. It writes no ECG files. It compresses each batch once and keeps up to 100 pending uploads in RAM, usually about 100 minutes. Short segments reduce that time. A successful upload clears its batch. Overflow discards the oldest pending batch. Power loss or process death loses unsent samples. The strap cannot backfill a missing ECG stream. A successful short test does not guarantee overnight coverage.
 
 ## How review works
 
-When the dashboard requests the day, the server computes and caches summaries in private storage. It compares estimated beats with strap timing, checks for motion and signal problems, and applies a small [pretrained ResNet](web/models/README.md) to selected short–long intervals. Rate changes use timing rules. The model runs in the backend without sending samples to an external AI service.
+Every five minutes the server looks for unreviewed segments in the last 24 hours. It skips analysis and summary writes when there is nothing new. The scheduled check still uses function and storage requests. The server processes up to 64 segments per run and retries missed segments on later runs within the window.
+
+The dashboard reads saved summaries every minute. **Synced** tracks the latest upload. **Reviewed through** shows the newest analyzed segment. Earlier gaps are still possible. If **Review pending** persists, check the scheduler and function logs. Refreshing the page does not start analysis.
+
+For each segment the server compares estimated beats with strap timing, checks for motion and signal problems, and applies a small [pretrained ResNet](web/models/README.md) to selected short–long intervals. Rate changes use timing rules. The model runs in the backend without sending samples to an external AI service.
 
 The ECG and RR streams share one sensor. They are not independent medical confirmation. The model was trained on a different ECG lead at 360 Hz. Resampling cannot restore missing detail. Motion, per-upload boundaries and detection errors can conceal events. The system has no validated accuracy for H10 recordings and does not diagnose PVCs, PACs, NSVT or other rhythms.
 
 ## Data and costs
 
-The upload endpoint accepts the phone's bearer credential. Reads require a verified Google sign-in for the configured account. The backend can read the data. This is not end-to-end encryption. The 24-hour view **does not delete older data**. Manage retention, access and usage charges yourself. See [security and privacy](SECURITY.md) before recording.
+The upload endpoint accepts the phone's bearer credential. Reads require a verified Google sign-in for the configured account. The backend can read the data. This is not end-to-end encryption. Raw uploads have no automatic expiration. Storage can grow indefinitely. The 24-hour view **does not delete older data**. Manage retention, access and usage charges yourself. See [security and privacy](SECURITY.md) before recording.
 
 ## Development
 
@@ -79,7 +92,7 @@ Independent project. No affiliation with or endorsement by Polar, Google or Verc
 
 ## Read the timeline
 
-Teal shows recorded time. Gray means there is no upload. Select an orange timing marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
+Teal shows reviewed recordings. Gray means there is no reviewed data. Select an orange timing marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
 
 ![Synthetic 24-hour dashboard with a selected early beat and a ten-second ECG strip](docs/overview.png)
 

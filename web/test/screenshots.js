@@ -91,6 +91,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.setFixedTime(now + 24000);
+  let latestEnd = now;
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== "https://demo.invalid") return route.abort();
@@ -99,7 +100,7 @@ try {
       return route.fulfill({
         json: url.searchParams.has("id")
           ? synthetic(+url.searchParams.get("id"))
-          : { now, rows, modelOK: true, remaining: 0 },
+          : { now, rows, latestEnd },
       });
     if (p === "/login.js")
       return route.fulfill({
@@ -141,6 +142,19 @@ try {
   );
   await page.getByRole("button", { name: "Back to latest" }).click();
   await page.getByRole("heading", { name: "Latest strip" }).waitFor();
+  await page.getByText(/Reviewed through/).waitFor();
+  assert.doesNotMatch(
+    await page.locator("#coverage").innerText(),
+    /Review pending/,
+  );
+  latestEnd += 15000;
+  await page.reload();
+  await page.getByText(/Review pending/).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log("Synthetic dashboard, zoom, motion and mobile layout passed");
 } finally {

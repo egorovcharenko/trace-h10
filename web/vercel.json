@@ -19,11 +19,20 @@
     }
   ],
   "functions": {
-    "api/data.js": {
+    "api/review.js": {
       "includeFiles": "{models/resnet1d.onnx,node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{wasm,mjs}}",
+      "maxDuration": 60
+    },
+    "api/data.js": {
       "maxDuration": 60
     }
   },
   "outputDirectory": "public",
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/review",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }
