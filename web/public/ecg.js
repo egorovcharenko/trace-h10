@@ -154,6 +154,7 @@ const parse = (d, k) =>
     .filter(Boolean)
     .map((s) => s.split(";"));
 async function choose(e, scroll = false) {
+  measure.reset();
   renderShape(e);
   $("resume").hidden = e.archive || e.kind === "Latest strip";
   const n = ++seq;
@@ -258,6 +259,7 @@ function plot(id, data, colors, unit) {
 function draw() {
   if (!points.length) return;
   plot("ecg", points, ["#006c60"], "µV");
+  measure.paint();
   if ($("motion").open)
     plot("acc", motion, ["#1769ba", "#ae4076", "#16856d"], "g");
 }
@@ -289,6 +291,8 @@ function status() {
         ? "Last upload " + Math.floor(age / 60) + " min ago"
         : "Synced " + Math.max(0, age) + "s ago";
 }
+const measure = calipers();
+const restView = setupRest();
 const monthView = setupMonth();
 async function refresh() {
   if (signed && monthView.active()) return monthView.update();
@@ -305,6 +309,10 @@ async function refresh() {
     issues = rows
       .flatMap((row) => row.issues.map((e) => ({ ...e, row })))
       .sort((a, b) => b.at - a.at);
+    restView.update(
+      d,
+      run((e) => choose(e, true)),
+    );
     renderReport(
       d,
       issues,
@@ -392,6 +400,7 @@ h10Auth.observe(
     $("dashboard").hidden = $("exit").hidden = !signed;
     if (signed) await refresh();
     else {
+      restView.clear();
       monthView.clear();
       document.getElementById("reportBody").replaceChildren();
       document.getElementById("shape").replaceChildren();

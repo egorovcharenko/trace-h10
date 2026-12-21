@@ -51,6 +51,17 @@ const rows = Array.from({ length: 1440 }, (_, i) => ({
     bpm: demoRates(i)[0].open,
     rmssd: 40 + (i % 13),
   },
+  extra: {
+    density: [
+      Math.round(2400 / demoRates(i)[0].open) - 11,
+      3,
+      Math.round(2400 / demoRates(i)[0].open) - 10,
+      42,
+      Math.round(2400 / demoRates(i)[0].open) - 9,
+      7,
+    ],
+    sd: 47,
+  },
   rates: demoRates(i),
   rr: 80,
   ecg: 7800,
@@ -136,6 +147,29 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.setFixedTime(now + 24000);
+  const summary = Object.fromEntries(
+    rows.map((r) => {
+      const i = +r.id,
+        asleep = i > 280 && i < 630;
+      return [
+        r.id,
+        {
+          flags: i === 48 || i === 230 ? [r.end - 30000] : [],
+          positions: Array.from({ length: 6 }, (_, j) =>
+            j === (asleep ? Math.floor(i / 70) % 3 : 4) ? 60 : 0,
+          ),
+          breathing: asleep ? 14 + Math.round(2 * Math.sin(i / 17)) : null,
+          sleep: [
+            [r.start, asleep ? (i % 100 < 20 ? "REM" : "NREM") : "Awake"],
+            [
+              r.start + 30000,
+              asleep ? (i % 100 < 20 ? "REM" : "NREM") : "Awake",
+            ],
+          ],
+        },
+      ];
+    }),
+  );
   let latestEnd = now;
   const hours = Array.from({ length: 30 }, (_, i) => {
     const t = now - (29 - i) * 86400000 - 3600000,
@@ -174,9 +208,11 @@ try {
       return route.fulfill({
         json: url.searchParams.has("id")
           ? synthetic(+url.searchParams.get("id"))
-          : url.searchParams.get("view") === "month"
-            ? { now, hours }
-            : { now, rows, latestEnd, report: demo },
+          : url.searchParams.get("view") === "companion"
+            ? { now, at: now, summary }
+            : url.searchParams.get("view") === "month"
+              ? { now, hours }
+              : { now, rows, latestEnd, report: demo },
       });
     if (p === "/login.js")
       return route.fulfill({
@@ -187,6 +223,7 @@ try {
       ![
         "/",
         "/candles.js",
+        "/rest.js",
         "/month.js",
         "/insights.js",
         "/ecg.js",
@@ -233,8 +270,37 @@ try {
     .getByRole("heading", { name: "Heart rate", exact: true })
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
+  await page.locator("#rest summary").click();
+  await page.getByText(/OpenHolter also flagged 1 of 1/).waitFor();
+  await page.getByText(/Sleep model agreement/).waitFor();
+  await page.locator("#rest").screenshot({ path: "../docs/rest.png" });
+  await page.locator("#restRange").selectOption("night");
+  await page.locator("#restRange").selectOption("day");
+  await page.locator("#restChart").press("ArrowLeft");
+  await page.locator("#restChart").press("Enter");
+  await page
+    .locator("#reason")
+    .filter({ hasText: /Rest and recovery/ })
+    .waitFor();
+  await page.locator("#restNotes button").first().click();
+  await page.locator("#reason").filter({ hasText: /510 →/ }).waitFor();
+  await page.emulateMedia({ media: "print" });
+  assert.ok(await page.locator("#restChart").isVisible());
+  assert.ok(await page.locator("#list").isHidden());
+  await page.emulateMedia({ media: "screen" });
+  await page.locator("#rest summary").click();
+  await page.locator("#measure").click();
+  for (const x of [170, 230])
+    await page.locator("#ecg").click({ position: { x, y: 94 } });
+  assert.match(await page.locator("#measureNote").innerText(), /ms ·/);
+  await page.locator("#measure").click();
   await page.locator("#monthButton").click();
   await page.getByText(/28 of 30 days/).waitFor();
+  await page.locator("#clockSummary summary").click();
+  await page.locator("#clockMetric").selectOption("early");
+  await page.locator("#clockChart button").nth(17).click();
+  assert.match(await page.locator("#clockNote").innerText(), /flags per 1k/);
+  await page.locator("#clockSummary summary").click();
   const dates = page.locator(".monthDay");
   assert.equal(await dates.count(), 30);
   const counts = page.locator(".linkedGrid.count button"),
@@ -314,6 +380,13 @@ try {
   assert.doesNotMatch(
     await page.locator("#coverage").innerText(),
     /Review pending/,
+  );
+  await page.locator("#rest summary").click();
+  await page.getByText(/OpenHolter also flagged/).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
   );
   latestEnd += 15000;
   await page.reload();

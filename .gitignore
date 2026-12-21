@@ -24,3 +24,7 @@ local.properties
 build/
 captures/
 .DS_Store
+
+!web/requirements.txt
+__pycache__/
+.venv/

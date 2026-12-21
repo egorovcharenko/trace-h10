@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>H10 ECG · ECG review</title>
-    <link rel="stylesheet" href="/ecg.css?v=6" />
+    <link rel="stylesheet" href="/ecg.css?v=8" />
   </head>
   <body>
     <header>
@@ -58,6 +58,23 @@
           <div id="monthAxis"></div>
           <p id="monthNote"></p>
         </div>
+        <details id="clockSummary" class="panel">
+          <summary>Time of day · hourly patterns</summary>
+          <div class="row">
+            <b>Local hour across 30 days</b
+            ><select id="clockMetric" aria-label="Hourly pattern">
+              <option value="bpm">Quiet HR</option>
+              <option value="rmssd">Quiet HRV</option>
+              <option value="early">Early flags per 1k beats</option>
+            </select>
+          </div>
+          <small id="clockNote"></small>
+          <div id="clockChart"></div>
+          <small
+            >Select an hour to see coverage. Quiet values use hourly medians.
+            Uneven recording times can skew comparisons.</small
+          >
+        </details>
         <div class="panel" id="monthDay" tabindex="-1"></div>
       </section>
       <div id="dayView">
@@ -84,6 +101,41 @@
             beat.
           </div>
         </div>
+        <details id="rest" class="panel">
+          <summary>Rest &amp; recovery · RR, movement and sleep</summary>
+          <div class="row restTop">
+            <h2>Rest &amp; recovery</h2>
+            <select id="restRange" aria-label="Review period">
+              <option value="fit">Recorded span</option>
+              <option value="day">Last 24 hours</option>
+              <option value="night">
+                Latest night · 8 pm to 10 am
+              </option></select
+            ><button id="restPrint">Print review</button>
+          </div>
+          <p id="restSource"></p>
+          <div class="monthStats" id="restStats"></div>
+          <div id="restValue" aria-live="polite"></div>
+          <canvas
+            id="restChart"
+            tabindex="0"
+            aria-label="Review timeline. Use arrows to explore uploads and Enter to view ECG."
+          ></canvas>
+          <div id="restLegend"></div>
+          <p>
+            Choose a time to open the ECG. Darker RR bands show more intervals
+            at that length, from 250 ms at the bottom to 2,000 ms at the top.
+            Orange marks show timing flags. The signal mask tracks detected
+            disturbances. Blank areas are unknown.
+          </p>
+          <div id="restNotes"></div>
+          <p>
+            Experimental estimates only. Quiet HRV and RR deviation use short
+            filtered windows. Position depends on strap orientation. Breathing
+            and sleep estimates cannot diagnose sleep disorders. Gaps and noise
+            can obscure events.
+          </p>
+        </details>
         <details class="panel" id="daily" hidden>
           <summary id="reportTitle">Daily report</summary>
           <div id="reportBody"></div>
@@ -115,6 +167,8 @@
             aria-label="Move along recording"
             step="100"
           />
+          <button id="measure">Measure interval</button
+          ><small id="measureNote" role="status"></small>
           <div id="shape" hidden></div>
           <details id="motion">
             <summary>Movement · X, Y, Z</summary>
@@ -172,10 +226,11 @@
         </p>
       </details>
     </main>
-    <script src="/month.js?v=3"></script>
+    <script src="/rest.js?v=2"></script>
+    <script src="/month.js?v=4"></script>
     <script src="/insights.js?v=1"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=140"></script>
+    <script src="/ecg.js?v=160"></script>
   </body>
 </html>

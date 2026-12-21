@@ -1,3 +1,4 @@
+import { contextFor } from "./context.js";
 import { historyFor } from "./report.js";
 import { rates } from "./rates.js";
 import { list, put, head } from "@vercel/blob";
@@ -48,7 +49,13 @@ export async function review({
   const map = new Map(rows.map((row) => [row.id, row]));
   const todo = ids
     .filter((id) => !map.has(id))
-    .concat(ids.filter((id) => map.has(id) && !map.get(id).rates));
+    .concat(
+      ids.filter(
+        (id) =>
+          map.has(id) &&
+          (!map.get(id).rates || (map.get(id).features && !map.get(id).extra)),
+      ),
+    );
   if (!todo.length) return report;
   // Leave time for the final write. A failed segment is retried next tick.
   const deadline = Date.now() + 42000;
@@ -63,7 +70,13 @@ export async function review({
           const segment = await read(id);
           if (!segment) throw Error("Missing segment");
           const row = map.get(id) ?? (await score(segment, id));
-          map.set(id, { ...row, rates: rates(segment) });
+          map.set(id, {
+            ...row,
+            ...(row.features
+              ? { extra: contextFor(segment, row.features) }
+              : {}),
+            rates: rates(segment),
+          });
           report.processed++;
         } catch {
           report.failed++;

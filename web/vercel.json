@@ -25,6 +25,10 @@
     },
     "api/data.js": {
       "maxDuration": 60
+    },
+    "api/overnight.py": {
+      "maxDuration": 300,
+      "includeFiles": "companion/**"
     }
   },
   "outputDirectory": "public",
@@ -33,6 +37,10 @@
     {
       "path": "/api/review",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/overnight",
+      "schedule": "12 17 * * *"
     }
   ]
 }

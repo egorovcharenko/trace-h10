@@ -20,13 +20,15 @@ Requirements include a Polar H10, Android 13 or newer with Bluetooth LE, Android
 | CRON_SECRET | Generate a second independent value with `openssl rand -hex 32` for the review job. Never reuse the upload key. |
 | BLOB_READ_WRITE_TOKEN | Server credential supplied by the private Blob connection |
 
-The first three variables appear in the browser bundle. Keep the others server-side. Only the upload secret goes into the Android app. Never put a storage token or Firebase service-account key on the phone.
+Optionally set `ECG_TIMEZONE` to your IANA zone for the sleep models. The first three variables appear in the browser bundle. Keep the others server-side. Only the upload secret goes into the Android app. Never put a storage token or Firebase service-account key on the phone.
 
 ## Schedule reviews
 
 The included [Vercel configuration](web/vercel.json) calls `GET /api/review` every five minutes in production. Set `CRON_SECRET` before deploying. Vercel sends it automatically. This schedule needs [Pro or higher](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 
-On Hobby, remove the top-level `crons` property before deploying. Use a trusted scheduler you control to call the same HTTPS endpoint every five minutes with the header `Authorization: Bearer <CRON_SECRET>`. Store the secret in the scheduler’s secret manager. Use only one scheduler. Without one, uploads continue but new recordings stay unreviewed.
+A second job runs `GET /api/overnight` at 17:12 UTC with the same scheduler authorization. It runs the [Python companion](web/companion/README.md) once a day. Adjust its UTC schedule separately. Confirm the authenticated job completes and unauthenticated requests to the job and `/api/data?view=companion` return 401.
+
+On Hobby, remove the top-level `crons` property before deploying. Use a trusted scheduler you control to call the same HTTPS endpoint every five minutes with the header `Authorization: Bearer <CRON_SECRET>`. Store the secret in the scheduler’s secret manager. If using extended analysis, also schedule the overnight endpoint once daily. Use only one scheduler. Without one, uploads continue but new recordings stay unreviewed.
 
 **Upgrading from 1.0** — Keep the existing private store, viewer and upload key. Add the new secret and scheduler, redeploy, then check the job returns HTTP 200. An unauthenticated request must return 401. Pause the phone and let pending uploads finish before updating the APK with the original signing key.
 
@@ -113,7 +115,7 @@ npm run screenshots
 
 The placeholder configuration only supports build and test runs. Screenshots use offline browser routing and generated signals. The tests cover binary sample decoding, URL validation, malformed uploads, absent credentials, model execution, synthetic signals and dashboard interactions. Test with your own hardware before relying on data collection. Never attach real ECG data, API keys or account screenshots to a public issue.
 
-Independent project. No affiliation with or endorsement by Polar, Google or Vercel. H10 ECG code is available under the [MIT license](LICENSE). The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.
+Independent project. No affiliation with or endorsement by Polar, Google or Vercel. The Android app and Node dashboard use the [MIT license](LICENSE). The [Python companion and handler](web/companion/README.md) use AGPL-3.0-or-later. The model's [upstream license](web/models/LICENSE) and Gradle wrapper's separate licensing apply.
 
 ## Read the timeline
 

@@ -48,3 +48,17 @@ export async function month(now = Date.now(), load = saved) {
     .sort((a, b) => a[0] - b[0]);
   return { now, hours };
 }
+
+// Optional companion results use the same owner check as the ECG timeline.
+export async function companion(now = Date.now(), read = get) {
+  const b = await read("derived/companion-v1.json", {
+    access: "private",
+    useCache: false,
+  });
+  if (!b) return { summary: {} };
+  const { at, summary } = await new Response(b.stream).json();
+  const valid = Object.entries(summary).filter(
+    ([id]) => endOf(id) >= now - dayMs,
+  );
+  return { at, summary: Object.fromEntries(valid) };
+}

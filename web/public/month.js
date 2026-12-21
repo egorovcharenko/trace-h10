@@ -419,6 +419,7 @@ function setupMonth() {
       const data = await get("view=month");
       if (!signed || id !== version || panel.hidden) return;
       days = calendarDays(data);
+      circadian(data);
       if (picked && !days.some((d) => d.key === picked)) {
         picked = null;
         clearStrip();
@@ -434,6 +435,9 @@ function setupMonth() {
     clear() {
       version++;
       days = [];
+      $("clockChart").replaceChildren();
+      $("clockNote").textContent = "";
+      $("clockMetric").onchange = null;
       $("linkedCharts").replaceChildren();
       $("trendReadout").textContent = "";
       $("dayRows").replaceChildren();

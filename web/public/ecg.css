@@ -688,3 +688,204 @@ a {
     margin-top: 14px;
   }
 }
+
+#rest {
+  margin-top: 14px;
+  padding: 14px 18px;
+  min-width: 0;
+}
+#rest summary {
+  color: #056b62;
+  font-weight: 650;
+}
+#rest h3 {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+#rest p,
+#restLegend {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #526e6c;
+}
+.restTop {
+  margin: 18px 0 8px;
+}
+#restRange,
+#restPrint {
+  background: white;
+  color: #185e58;
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid #cedfdb;
+  max-width: 100%;
+}
+#restPrint:hover {
+  background: #e2f2ef;
+}
+#restValue {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #076c64;
+}
+#restChart {
+  height: 390px;
+  cursor: crosshair;
+  display: block;
+}
+#restLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+#restLegend span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--swatch);
+  margin-right: 5px;
+}
+#rest table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#rest td,
+#rest th {
+  border-bottom: 1px solid #e5eeec;
+  text-align: right;
+  padding: 7px 2px;
+}
+#rest td:first-child,
+#rest th:first-child {
+  text-align: left;
+}
+@media (max-width: 550px) {
+  #rest {
+    padding: 12px;
+  }
+  #rest table {
+    font-size: 11px;
+  }
+  #restValue {
+    min-height: 42px;
+  }
+  #rest .monthStats b {
+    font-size: 13px;
+  }
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    padding: 0;
+    background: white;
+  }
+  header,
+  #message,
+  #range,
+  #monthView,
+  #legend,
+  #dayView > .panel:not(#rest),
+  #list,
+  #about,
+  #restPrint,
+  #rest summary,
+  #zoom,
+  #resume,
+  #pan,
+  #motion,
+  #shape,
+  #dayTable,
+  .monthLinks,
+  #restValue {
+    display: none !important;
+  }
+  #layout {
+    display: block;
+  }
+  #rest,
+  #detail {
+    border: 0;
+    padding: 0;
+  }
+  #detail {
+    break-inside: avoid;
+  }
+  #restChart,
+  #ecg {
+    max-width: 100%;
+    break-inside: avoid;
+  }
+  #rest .monthStats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #rest table {
+    break-inside: avoid;
+  }
+}
+
+#measure {
+  padding: 5px 8px;
+  font-size: 13px;
+  color: #00675e;
+  background: #e9f5f3;
+  margin: 6px 8px 0 0;
+}
+#clockSummary {
+  margin-top: 15px;
+  padding: 14px 18px;
+}
+#clockSummary summary {
+  color: #056b62;
+  font-weight: 650;
+}
+#clockSummary .row {
+  margin: 15px 0;
+}
+#clockMetric {
+  background: white;
+  border: 1px solid #d4e2df;
+  color: inherit;
+  padding: 6px;
+  border-radius: 7px;
+}
+#clockChart {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  height: 95px;
+  margin: 14px 0 28px;
+  border-bottom: 1px solid #d8e8e6;
+}
+#clockChart button {
+  position: relative;
+  padding: 0;
+}
+#clockChart span {
+  position: absolute;
+  width: 65%;
+  left: 17.5%;
+  bottom: 0;
+  min-height: 2px;
+  border-radius: 2px;
+}
+#clockChart small {
+  position: absolute;
+  top: 102%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+}
+@media print {
+  #measure,
+  #clockSummary {
+    display: none !important;
+  }
+}
