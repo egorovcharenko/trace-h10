@@ -23,3 +23,15 @@ test("optional companion uses private reads, excludes old records and omits id l
     { at: now, summary: { [id]: { peaks: 60 } } },
   );
 });
+test("attempted uploads without usable sleep estimates remain distinct from pending time", async () => {
+  const now = Date.now();
+  const skipped = 9999999999999 - now + "-skipped.json";
+  const expired = 9999999999999 - now + 90000000 + "-old.json";
+  const result = await companion(now, async () => ({
+    stream: JSON.stringify({ at: now, ids: [skipped, expired], summary: {} }),
+  }));
+  assert.deepEqual(result, {
+    at: now,
+    summary: { [skipped]: { skipped: true } },
+  });
+});

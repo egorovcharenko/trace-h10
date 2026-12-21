@@ -126,11 +126,11 @@ Independent project. No affiliation with or endorsement by Polar, Google or Verc
 
 The 24-hour heart rate chart uses strap readings. Each candle shows the first and last rates over five minutes (15 on narrow screens). The thin line spans the low and high. Select a candle to open the ECG near the highest reading. Gaps mean no readings were available for that interval.
 
-Teal shows reviewed recordings. Gray means there is no reviewed data. Select an orange beat marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
+Teal shows reviewed recordings. A pending tick marks the latest upload awaiting beat review. The recovery graphs appear automatically. On the sleep row, striped gold means sleep analysis is pending, blue-gray means the models gave no label after processing and pale gray means no reviewed ECG. Select **Latest night** to focus on 8 pm through 10 am within the rolling day. Sleep estimates refresh separately from manual archive reports. Gray means there is no reviewed data. Select an orange beat marker or a blue signal marker to center a strip on that instant. The timeline updates every minute. A strip you select stays in place until you choose **Back to latest**.
 
 ![Synthetic 24-hour dashboard with a selected early beat and a ten-second ECG strip](docs/overview.png)
 
-Switch between 5, 10 and 30 seconds. Drag the slider to inspect adjacent beats. Open **Movement** to compare the waveform with the strap's accelerometer. Motion near a spike can help explain a recording artifact but cannot establish its cause.
+Switch between 5, 10 and 30 seconds. Drag the slider to inspect adjacent beats. See **Movement** to compare the waveform with the strap's accelerometer. Motion near a spike can help explain a recording artifact but cannot establish its cause.
 
 ![Synthetic five-second spike and aligned three-axis motion trace](docs/motion.png)
 

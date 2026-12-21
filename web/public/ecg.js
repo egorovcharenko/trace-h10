@@ -87,6 +87,14 @@ function timeline() {
   c.fillStyle = "#0c8375";
   for (const r of rows)
     c.fillRect(x(r.start), 38, Math.max(1, x(r.end) - x(r.start)), 20);
+  if (latestEnd && latestEnd > (rows[0]?.end || 0)) {
+    // Only the latest upload timestamp is known. Never bridge an unknown gap.
+    const edge = Math.max(0, Math.min(w - 3, x(latestEnd)));
+    c.fillStyle = "#985713";
+    c.fillRect(edge, 36, 3, 26);
+    c.textAlign = edge > w / 2 ? "right" : "left";
+    c.fillText("Pending", edge > w / 2 ? edge - 3 : edge + 5, 30);
+  }
   for (const e of issues) {
     const l = Math.min(w - 5, Math.max(5, x(e.at))),
       y = e.kind.startsWith("Signal") ? 32 : 15;
@@ -196,7 +204,7 @@ async function choose(e, scroll = false) {
   pan.min = points[0][0];
   pan.max = points.at(-1)[0];
   pan.value = e.at;
-  if (scroll) $("motion").open = e.kind.startsWith("Signal");
+
   draw();
   if (scroll)
     $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -262,10 +270,9 @@ function draw() {
   if (!points.length) return;
   plot("ecg", points, ["#006c60"], "µV");
   measure.paint();
-  if ($("motion").open)
-    plot("acc", motion, ["#1769ba", "#ae4076", "#16856d"], "g");
+  plot("acc", motion, ["#1769ba", "#ae4076", "#16856d"], "g");
 }
-$("motion").ontoggle = draw;
+
 $("pan").oninput = () => {
   if (selected?.kind === "Latest strip") {
     $("resume").hidden = false;

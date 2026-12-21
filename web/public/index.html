@@ -75,8 +75,8 @@
           <div id="monthAxis"></div>
           <p id="monthNote"></p>
         </div>
-        <details id="clockSummary" class="panel">
-          <summary>Time of day · hourly patterns</summary>
+        <section id="clockSummary" class="panel">
+          <h2>Time of day · hourly patterns</h2>
           <div class="row">
             <b>Local hour across 30 days</b
             ><select id="clockMetric" aria-label="Hourly pattern">
@@ -91,7 +91,7 @@
             >Select an hour to see coverage. Quiet values use hourly medians.
             Uneven recording times can skew comparisons.</small
           >
-        </details>
+        </section>
         <div class="panel" id="monthDay" tabindex="-1"></div>
       </section>
       <div id="dayView">
@@ -118,13 +118,12 @@
             beat.
           </div>
         </div>
-        <details id="rest" class="panel">
-          <summary>Rest &amp; recovery · RR, movement and sleep</summary>
+        <section id="rest" class="panel">
           <div class="row restTop">
             <h2>Rest &amp; recovery</h2>
             <select id="restRange" aria-label="Review period">
               <option value="fit">Recorded span</option>
-              <option value="day">Last 24 hours</option>
+              <option value="day" selected>Last 24 hours</option>
               <option value="night">
                 Latest night · 8 pm to 10 am
               </option></select
@@ -143,7 +142,8 @@
             Choose a time to open the ECG. Darker RR bands show more intervals
             at that length, from 250 ms at the bottom to 2,000 ms at the top.
             Orange marks show OpenHolter flags. The signal mask tracks detected
-            disturbances. Blank areas are unknown.
+            disturbances. Striped gold marks sleep analysis pending. Blue-gray
+            means processed without a sleep label.
           </p>
           <div id="restNotes"></div>
           <p>
@@ -152,7 +152,7 @@
             and sleep estimates cannot diagnose sleep disorders. Gaps and noise
             can obscure events.
           </p>
-        </details>
+        </section>
         <details class="panel" id="daily" hidden>
           <summary id="reportTitle">Daily report</summary>
           <div id="reportBody"></div>
@@ -187,10 +187,10 @@
           <button id="measure">Measure interval</button
           ><small id="measureNote" role="status"></small>
           <div id="shape" hidden></div>
-          <details id="motion">
-            <summary>Movement · X, Y, Z</summary>
+          <section id="motion">
+            <h2>Movement · X, Y, Z</h2>
             <canvas id="acc" aria-label="X, Y and Z acceleration in g"></canvas>
-          </details>
+          </section>
         </section>
       </div>
       <section class="panel" id="dayTable" hidden>
@@ -236,12 +236,12 @@
         </p>
       </details>
     </main>
-    <script src="/rest.js?v=3"></script>
+    <script src="/rest.js?v=4"></script>
     <script src="/month.js?v=5"></script>
     <script src="/insights.js?v=2"></script>
     <script src="/candles.js?v=1"></script>
     <script src="/full.js?v=1"></script>
     <script src="/login.js"></script>
-    <script src="/ecg.js?v=162"></script>
+    <script src="/ecg.js?v=163"></script>
   </body>
 </html>

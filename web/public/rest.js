@@ -1,7 +1,6 @@
-// Independent viewer for reviewed segments and optional local companion summaries.
+// Sleep analysis runs independently of the rolling ECG review.
 function setupRest() {
-  const box = $("rest"),
-    canvas = $("restChart"),
+  const canvas = $("restChart"),
     range = $("restRange");
   let rows = [],
     now = 0,
@@ -11,6 +10,7 @@ function setupRest() {
     focus = 0,
     openStrip,
     shown = [],
+    loaded = false,
     unavailable = false;
   const names = ["Back", "Left", "Right", "Front", "Upright", "Moving"];
   const stages = ["Awake", "NREM", "REM", "Sleep"];
@@ -44,6 +44,18 @@ function setupRest() {
   }
   const early = (r) => r.issues.filter((e) => e.kind.startsWith("Early"));
   const partner = (r) => results[r.id];
+  const pending = (r) => loaded && !unavailable && !partner(r);
+  const waitColor = "#f6ca76",
+    unknownColor = "#b9c5d1";
+  function sleepText(r) {
+    if (unavailable) return "Sleep data unavailable";
+    if (!loaded) return "Loading sleep";
+    if (pending(r)) return "Sleep analysis pending";
+    const labels = [...new Set((partner(r)?.sleep || []).map((e) => e[1]))];
+    return labels.length
+      ? "Sleep estimate · " + labels.join(" / ")
+      : "Sleep unclassified";
+  }
   const pose = (r) => {
     const p = partner(r)?.positions;
     if (p) {
@@ -95,11 +107,12 @@ function setupRest() {
         val(resp(r), " breaths/min") +
         " · " +
         early(r).length +
-        " early flags"
+        " early flags · " +
+        sleepText(r)
       : "No reviewed recording at this time";
   }
   function paint() {
-    if (!box.open || !canvas.clientWidth) return;
+    if (!signed || !canvas.clientWidth) return;
     const [start, end] = selectRange();
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
@@ -150,6 +163,28 @@ function setupRest() {
       40,
       150,
     ];
+    // Paint coverage first so adjacent uploads do not erase classified epochs.
+    if (loaded && !unavailable) {
+      for (const r of shown) {
+        const l = x(r.start),
+          width = Math.max(1, x(r.end) - l);
+        c.fillStyle = pending(r) ? waitColor : unknownColor;
+        c.fillRect(l, 313, width, 16);
+      }
+      c.save();
+      c.beginPath();
+      for (const r of shown.filter(pending))
+        c.rect(x(r.start), 313, Math.max(1, x(r.end) - x(r.start)), 16);
+      c.clip();
+      c.strokeStyle = "#9e681d";
+      c.beginPath();
+      for (let i = left - 16; i < w; i += 7) {
+        c.moveTo(i, 329);
+        c.lineTo(i + 16, 313);
+      }
+      c.stroke();
+      c.restore();
+    }
     for (const r of shown) {
       const l = x(r.start),
         wid = Math.max(1, x(r.end) - l),
@@ -229,7 +264,7 @@ function setupRest() {
     };
   }
   function render() {
-    if (!box.open) return;
+    if (!signed) return;
     const [start, end] = selectRange();
     const sum = (fn) => shown.reduce((n, r) => n + fn(r), 0);
     const rec = sum((r) => (r.end - r.start) / 1000),
@@ -239,6 +274,11 @@ function setupRest() {
       .flatMap((r) => partner(r).sleep || [])
       .filter(([t]) => t >= start && t < end);
     const slept = epochs.filter(([, k]) => k !== "Awake").length;
+    const waiting = shown.filter(pending);
+    const pendingSec = waiting.reduce(
+      (n, r) => n + (Math.min(end, r.end) - Math.max(start, r.start)) / 1000,
+      0,
+    );
     const good = shown.filter((r) => r.features?.rmssd != null);
     const br = shown.map(resp).filter(Number.isFinite);
     const stats = $("restStats");
@@ -267,21 +307,22 @@ function setupRest() {
     makeStat("RR deviation", val(sd.length >= 5 ? median(sd) : null, " ms"));
     makeStat("Breathing", val(br.length >= 5 ? median(br) : null, " /min"));
     makeStat("Estimated asleep", epochs.length ? duration(slept * 30) : "—");
-    $("restSource").textContent = !shown.length
+    const source = $("restSource");
+    source.textContent = !shown.length
       ? "No recordings in this window."
       : unavailable
-        ? "Local analysis unavailable. Showing automatic summaries."
-        : local.length
-          ? "Extended analysis · " +
-            new Date(at).toLocaleString() +
-            " · " +
-            local.length +
-            " of " +
-            shown.length +
-            " uploads. " +
-            br.length +
-            " breathing estimates."
-          : "Automatic summaries only. Scheduled analysis adds a second beat review and sleep estimates.";
+        ? "Sleep analysis unavailable. Try again at the next refresh."
+        : !loaded
+          ? "Loading sleep analysis…"
+          : (at
+              ? "Sleep analysis · " + new Date(at).toLocaleString()
+              : "Sleep analysis has not run yet") +
+            (waiting.length
+              ? " · " +
+                Math.max(1, Math.round(pendingSec / 60)) +
+                " min pending"
+              : " · All shown uploads processed") +
+            ". Sleep updates daily, separately from beat review.";
     focus = Math.max(0, shown.length - 1);
     read(shown[focus]);
     paint();
@@ -299,6 +340,17 @@ function setupRest() {
       const tag = add(legend, "span", name);
       tag.style.setProperty("--swatch", color);
     }
+    if (loaded && !unavailable && shown.length) {
+      const tags = [
+        ["Unclassified", unknownColor],
+        ["No reviewed ECG", "#f0f4f4"],
+      ];
+      if (waiting.length) tags.unshift(["Pending sleep analysis", waitColor]);
+      for (const [title, color] of tags) {
+        const tag = add(legend, "span", title);
+        tag.style.setProperty("--swatch", color);
+      }
+    }
     const notes = $("restNotes");
     notes.replaceChildren();
     if (!shown.length) return;
@@ -315,7 +367,7 @@ function setupRest() {
           .join(" · ") +
           ". Only " +
           duration(epochs.length * 30) +
-          " classified. Blank periods are unknown. Sleep means the models agreed on sleep without a clear stage.",
+          " classified. Unclassified periods are not counted as awake. Sleep means the models agreed on sleep without a clear stage.",
       );
     }
     const poses = new Map();
@@ -418,12 +470,13 @@ function setupRest() {
   }
   async function load() {
     const id = ++version;
-    if (!box.open || !signed) return;
+    if (!signed) return;
     try {
       const data = await get("view=companion");
       if (!signed || id !== version) return;
       results = data.summary || {};
       at = data.at;
+      loaded = true;
       unavailable = false;
     } catch {
       if (!signed || id !== version) return;
@@ -432,12 +485,6 @@ function setupRest() {
     }
     render();
   }
-  box.ontoggle = () => {
-    if (box.open) {
-      render();
-      load();
-    }
-  };
   range.onchange = render;
   window.addEventListener("resize", paint);
   $("restPrint").onclick = () => {
@@ -449,17 +496,16 @@ function setupRest() {
       rows = data.rows;
       now = data.now;
       openStrip = open;
-      if (box.open) {
-        render();
-        load();
-      }
+      render();
+      load();
     },
     clear() {
       version++;
       rows = [];
       shown = [];
       results = {};
-      box.open = false;
+      loaded = unavailable = false;
+      at = null;
       canvas.width = 1;
       for (const id of [
         "restStats",

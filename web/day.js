@@ -56,7 +56,9 @@ export async function companion(now = Date.now(), read = get) {
     useCache: false,
   });
   if (!b) return { summary: {} };
-  const { at, summary } = await new Response(b.stream).json();
+  const { at, summary, ids = [] } = await new Response(b.stream).json();
+  // The worker records every attempted upload. Some have too little usable signal.
+  for (const id of ids) if (!summary[id]) summary[id] = { skipped: true };
   const valid = Object.entries(summary).filter(
     ([id]) => endOf(id) >= now - dayMs,
   );

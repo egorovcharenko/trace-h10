@@ -174,6 +174,9 @@ try {
       ];
     }),
   );
+  // Simulate both pending and processed-but-unclassified minutes.
+  for (let i = 0; i < 30; i++) delete summary[String(i)];
+  summary["30"] = { skipped: true };
   let latestEnd = now;
   const hours = Array.from({ length: 30 }, (_, i) => {
     const t = now - (29 - i) * 86400000 - 3600000,
@@ -283,7 +286,11 @@ try {
     });
   });
   await page.goto("https://demo.invalid/");
-  await page.getByText("Early beat · VES", { exact: false }).first().click();
+  await page
+    .locator("#issues")
+    .getByText("Early beat · VES", { exact: false })
+    .first()
+    .click();
   await page.getByText(/510 →/).waitFor();
   await page.evaluate(() => {
     const label = document.createElement("span");
@@ -306,7 +313,7 @@ try {
     .getByText(/motion nearby/i)
     .first()
     .waitFor();
-  assert.ok(await page.locator("#motion").evaluate((el) => el.open));
+  assert.ok(await page.locator("#acc").isVisible());
   await page.screenshot({ path: "../docs/motion.png", fullPage: true });
   await page.locator("#rates").press("ArrowLeft");
   await page.locator("#rates").press("Enter");
@@ -314,9 +321,36 @@ try {
     .getByRole("heading", { name: "Heart rate", exact: true })
     .waitFor();
   await page.locator("#reason").filter({ hasText: /Peak / }).waitFor();
-  await page.locator("#rest summary").click();
+  assert.ok(await page.locator("#restChart").isVisible());
   await page.getByText(/OpenHolter strips/).waitFor();
   await page.getByText(/Sleep model agreement/).waitFor();
+  await page
+    .locator("#restLegend")
+    .getByText("Pending sleep analysis")
+    .waitFor();
+  assert.match(await page.locator("#restSource").innerText(), /30 min pending/);
+  assert.equal(
+    await page
+      .locator("details #restChart, details #acc, details #clockChart")
+      .count(),
+    0,
+  );
+  assert.ok(
+    await page.locator("#restChart").evaluate((el) => {
+      const rgb = el
+        .getContext("2d")
+        .getImageData(
+          0,
+          313 * devicePixelRatio,
+          el.width,
+          16 * devicePixelRatio,
+        ).data;
+      return rgb.some(
+        (v, i) =>
+          i % 4 === 0 && v === 246 && rgb[i + 1] === 202 && rgb[i + 2] === 118,
+      );
+    }),
+  );
   await page.locator("#rest").screenshot({ path: "../docs/rest.png" });
   await page.locator("#restRange").selectOption("night");
   await page.locator("#restRange").selectOption("day");
@@ -332,7 +366,7 @@ try {
   assert.ok(await page.locator("#restChart").isVisible());
   assert.ok(await page.locator("#list").isHidden());
   await page.emulateMedia({ media: "screen" });
-  await page.locator("#rest summary").click();
+  assert.ok(await page.locator("#restChart").isVisible());
   await page.locator("#measure").click();
   for (const x of [170, 230])
     await page.locator("#ecg").click({ position: { x, y: 94 } });
@@ -340,11 +374,11 @@ try {
   await page.locator("#measure").click();
   await page.locator("#monthButton").click();
   await page.getByText(/28 of 30 days/).waitFor();
-  await page.locator("#clockSummary summary").click();
+  assert.ok(await page.locator("#clockChart").isVisible());
   await page.locator("#clockMetric").selectOption("early");
   await page.locator("#clockChart button").nth(17).click();
   assert.match(await page.locator("#clockNote").innerText(), /flags per 1k/);
-  await page.locator("#clockSummary summary").click();
+  assert.ok(await page.locator("#clockChart").isVisible());
   const dates = page.locator(".monthDay");
   assert.equal(await dates.count(), 30);
   const counts = page.locator(".linkedGrid.count button"),
@@ -425,7 +459,7 @@ try {
     await page.locator("#coverage").innerText(),
     /Review pending/,
   );
-  await page.locator("#rest summary").click();
+  assert.ok(await page.locator("#restChart").isVisible());
   await page.getByText(/OpenHolter strips/).waitFor();
   assert.ok(
     await page.evaluate(
